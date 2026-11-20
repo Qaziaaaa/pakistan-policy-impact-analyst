@@ -4,7 +4,7 @@ import asyncio
 from typing import AsyncGenerator
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, FileResponse
 from sse_starlette.sse import EventSourceResponse
 from pydantic import BaseModel
 from dotenv import load_dotenv
@@ -126,6 +126,12 @@ async def stream_research(request: ResearchRequest):
 async def serve_dashboard():
     with open("frontend/index.html", "r", encoding="utf-8") as f:
         return f.read()
+
+@app.get("/logo.png")
+async def serve_logo():
+    if os.path.exists("frontend/logo.png"):
+        return FileResponse("frontend/logo.png", media_type="image/png")
+    return HTMLResponse(status_code=404)
 
 if __name__ == "__main__":
     import uvicorn
