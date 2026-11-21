@@ -874,12 +874,13 @@
 
               if (data.type === "status") {
                 statusText.innerText = data.message;
-                const lower = data.message.toLowerCase();
-                if (lower.includes("router")) updateStepIndicator("router");
-                else if (lower.includes("planner")) updateStepIndicator("planner");
-                else if (lower.includes("researcher")) updateStepIndicator("researcher");
-                else if (lower.includes("analyst")) updateStepIndicator("analyst");
-                else if (lower.includes("critic")) updateStepIndicator("critic");
+                const node = (data.node || "").toLowerCase();
+                const lower = (data.message || "").toLowerCase();
+                if (node.includes("router") || node.includes("supervisor") || lower.includes("router")) updateStepIndicator("router");
+                else if (node.includes("planner") || lower.includes("planner")) updateStepIndicator("planner");
+                else if (node.includes("researcher") || lower.includes("researcher")) updateStepIndicator("researcher");
+                else if (node.includes("analyst") || lower.includes("analyst")) updateStepIndicator("analyst");
+                else if (node.includes("critic") || lower.includes("critic")) updateStepIndicator("critic");
               } else if (data.type === "evidence") {
                 currentEvidenceChunks = data.chunks || [];
                 chunkCount.innerText = `${currentEvidenceChunks.length} chunks`;

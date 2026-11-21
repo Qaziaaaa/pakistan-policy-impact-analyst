@@ -57,15 +57,69 @@ async def stream_research(request: ResearchRequest):
         }
         config = {"configurable": {"thread_id": f"session_{request.user_id}"}}
 
+        # Initial Status: Router evaluating intent
         yield json.dumps({
             "type": "status",
-            "node": "supervisor",
-            "message": "🧭 Routing query & analyzing intent..."
+            "node": "router",
+            "message": "🧭 Router Agent: Classifying intent & domain scope..."
         })
-        await asyncio.sleep(0.3)
 
+        queue = asyncio.Queue()
         loop = asyncio.get_event_loop()
-        final_state = await loop.run_in_executor(None, lambda: graph.invoke(test_input, config=config))
+
+        import threading
+        def run_graph_stream():
+            try:
+                for step_dict in graph.stream(test_input, config=config, stream_mode="updates"):
+                    loop.call_soon_threadsafe(queue.put_nowait, step_dict)
+            except Exception as e:
+                loop.call_soon_threadsafe(queue.put_nowait, {"__error__": str(e)})
+            finally:
+                loop.call_soon_threadsafe(queue.put_nowait, None)
+
+        threading.Thread(target=run_graph_stream, daemon=True).start()
+
+        node_transitions = {
+            "supervisor": ("planner", "📋 Planner Agent: Formulating research hypothesis & plan..."),
+            "planner": ("researcher", "🔍 Researcher Agent: Querying Qdrant Cloud (3072-dim) + BM25 RRF..."),
+            "researcher": ("analyst", "✍️ Analyst Agent: Synthesizing economic analysis with official citations..."),
+            "analyst": ("critic", "🛡️ Critic Agent: Auditing citations against official survey chunks..."),
+            "critic": ("critic", "✅ Reflection complete. Formatting briefing...")
+        }
+
+        final_state = {}
+        while True:
+            step_dict = await queue.get()
+            if step_dict is None:
+                break
+            if "__error__" in step_dict:
+                raise RuntimeError(step_dict["__error__"])
+
+            for node_name, state_update in step_dict.items():
+                final_state.update(state_update)
+
+                # If researcher just finished, stream evidence chunks immediately to populate right sidebar!
+                if node_name == "researcher" and "retrieved_chunks" in state_update:
+                    chunks = state_update["retrieved_chunks"]
+                    yield json.dumps({
+                        "type": "evidence",
+                        "chunks": [
+                            {
+                                "source": c["source"],
+                                "fiscal_year": c.get("fiscal_year", "2023-24"),
+                                "page_number": c.get("page_number", 1),
+                                "snippet": c["content"][:200] + "..."
+                            }
+                            for c in chunks
+                        ]
+                    })
+
+                next_node, msg = node_transitions.get(node_name, (node_name, f"{node_name} completed."))
+                yield json.dumps({
+                    "type": "status",
+                    "node": next_node,
+                    "message": msg
+                })
 
         is_non_research = final_state.get("intent") in ("greeting", "off_topic")
         retrieved_chunks = final_state.get("retrieved_chunks", [])
@@ -84,20 +138,6 @@ async def stream_research(request: ResearchRequest):
                 "telemetry": metrics
             })
             return
-
-        # Evidence chunks
-        yield json.dumps({
-            "type": "evidence",
-            "chunks": [
-                {
-                    "source": c["source"],
-                    "fiscal_year": c["fiscal_year"],
-                    "page_number": c["page_number"],
-                    "snippet": c["content"][:200] + "..."
-                }
-                for c in retrieved_chunks
-            ]
-        })
 
         # Final Report with Telemetry
         yield json.dumps({
