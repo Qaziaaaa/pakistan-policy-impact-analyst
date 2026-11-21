@@ -44,10 +44,11 @@
       opacity: 1;
       transform: translateY(0);
     }
-    /* Slow, smooth focus movement transition between agents */
+    /* Slow, smooth focus movement transition between agents - strictly color/light, NO box size change */
     .step-pill {
-      transition: all 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+      transition: background-color 0.6s ease, border-color 0.6s ease, color 0.6s ease, opacity 0.6s ease;
       display: inline-block;
+      box-sizing: border-box;
     }
     /* Editorial clean prose */
     .prose-editorial p {
@@ -204,7 +205,7 @@
       <!-- Agent Step-by-Step Streaming Progress Banner -->
       <div id="statusCard" class="p-4 rounded-xl bg-[#111726] border border-slate-800/80 flex items-center justify-between text-xs font-mono shadow-md transition-colors duration-500">
         <div class="flex items-center gap-3">
-          <i id="statusIcon" class="fa-solid fa-circle-check text-emerald-400 text-sm shrink-0"></i>
+          <i id="statusIcon" class="fa-solid fa-circle-notch text-emerald-400 text-sm shrink-0"></i>
           <span id="statusText" class="text-slate-300">Multi-Agent Swarm Ready &bull; Autonomous Economic Research</span>
         </div>
         <div class="flex items-center gap-1.5 text-[10px] text-slate-400">
@@ -844,17 +845,14 @@
         if (!el) return;
 
         if (idx < activeIdx) {
-          // Completed step
-          el.className = "step-pill px-2.5 py-0.5 rounded bg-emerald-950/60 text-emerald-400 border border-emerald-500/30 font-medium";
-          el.innerHTML = `${step.label} <span class="text-[9px]">✓</span>`;
+          // Completed step: subtle green, exact same box dimensions, NO tick
+          el.className = "step-pill px-2.5 py-0.5 rounded bg-emerald-950/70 text-emerald-400 border border-emerald-500/30 font-medium";
         } else if (idx === activeIdx) {
-          // Currently focused step - slow, smooth, glowing focus!
-          el.className = "step-pill px-3 py-0.5 rounded bg-emerald-500 text-slate-950 font-bold shadow-lg shadow-emerald-500/40 ring-2 ring-emerald-300/80 scale-105";
-          el.innerHTML = `${step.label}`;
+          // Currently focused step: solid emerald highlight, exact same box dimensions, NO scale
+          el.className = "step-pill px-2.5 py-0.5 rounded bg-emerald-500 text-slate-950 font-semibold border border-emerald-400";
         } else {
-          // Upcoming step
+          // Upcoming step: slate, exact same box dimensions
           el.className = "step-pill px-2.5 py-0.5 rounded bg-slate-900/80 text-slate-500 border border-slate-800 opacity-60";
-          el.innerHTML = `${step.label}`;
         }
       });
     }
@@ -870,8 +868,7 @@
       steps.forEach(step => {
         const el = document.getElementById(step.id);
         if (el) {
-          el.className = "step-pill px-2.5 py-0.5 rounded bg-emerald-950/60 text-emerald-400 border border-emerald-500/30 font-medium";
-          el.innerHTML = `${step.label} <span class="text-[9px]">✓</span>`;
+          el.className = "step-pill px-2.5 py-0.5 rounded bg-emerald-950/70 text-emerald-400 border border-emerald-500/30 font-medium";
         }
       });
     }
@@ -891,7 +888,6 @@
         const el = document.getElementById(step.id);
         if (el) {
           el.className = "step-pill px-2.5 py-0.5 rounded bg-slate-900/80 text-slate-500 border border-slate-800 opacity-60";
-          el.innerHTML = `${step.label}`;
         }
       });
     }
@@ -984,7 +980,7 @@
                 await new Promise(r => setTimeout(r, 450));
 
                 markAllStepsComplete();
-                if (statusIcon) statusIcon.className = "fa-solid fa-circle-check text-emerald-400 text-sm shrink-0";
+                if (statusIcon) statusIcon.className = "fa-solid fa-circle-notch text-emerald-400 text-sm shrink-0";
                 statusText.innerText = "Multi-Agent Synthesis Complete & Grounded in PES 2023–24";
                 if (statusCard) statusCard.className = "p-4 rounded-xl bg-[#111726] border border-slate-800/80 flex items-center justify-between text-xs font-mono shadow-md transition-colors duration-500";
 
