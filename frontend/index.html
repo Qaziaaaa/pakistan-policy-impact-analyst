@@ -44,6 +44,11 @@
       opacity: 1;
       transform: translateY(0);
     }
+    /* Slow, smooth focus movement transition between agents */
+    .step-pill {
+      transition: all 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+      display: inline-block;
+    }
     /* Editorial clean prose */
     .prose-editorial p {
       color: #cbd5e1;
@@ -197,22 +202,22 @@
       </div>
 
       <!-- Agent Step-by-Step Streaming Progress Banner -->
-      <div id="statusCard" class="hidden p-4 rounded-xl bg-[#111726] border border-emerald-500/30 flex items-center justify-between text-xs font-mono shadow-md animate-fade-in-up">
+      <div id="statusCard" class="p-4 rounded-xl bg-[#111726] border border-slate-800/80 flex items-center justify-between text-xs font-mono shadow-md transition-colors duration-500">
         <div class="flex items-center gap-3">
-          <i class="fa-solid fa-circle-notch fa-spin text-emerald-400 text-sm shrink-0"></i>
-          <span id="statusText" class="text-emerald-300">Agents activated: Router evaluating intent...</span>
+          <i id="statusIcon" class="fa-solid fa-circle-check text-emerald-400 text-sm shrink-0"></i>
+          <span id="statusText" class="text-slate-300">Multi-Agent Swarm Ready &bull; Autonomous Economic Research</span>
         </div>
         <div class="flex items-center gap-1.5 text-[10px] text-slate-400">
-          <span id="stepRouter" class="px-2 py-0.5 rounded transition-all">Router</span> &rarr;
-          <span id="stepPlanner" class="px-2 py-0.5 rounded transition-all">Planner</span> &rarr;
-          <span id="stepResearcher" class="px-2 py-0.5 rounded transition-all">Researcher</span> &rarr;
-          <span id="stepAnalyst" class="px-2 py-0.5 rounded transition-all">Analyst</span> &rarr;
-          <span id="stepCritic" class="px-2 py-0.5 rounded transition-all">Critic</span>
+          <span id="stepRouter" class="step-pill px-2.5 py-0.5 rounded bg-slate-900/80 text-slate-500 border border-slate-800 opacity-60">Router</span> &rarr;
+          <span id="stepPlanner" class="step-pill px-2.5 py-0.5 rounded bg-slate-900/80 text-slate-500 border border-slate-800 opacity-60">Planner</span> &rarr;
+          <span id="stepResearcher" class="step-pill px-2.5 py-0.5 rounded bg-slate-900/80 text-slate-500 border border-slate-800 opacity-60">Researcher</span> &rarr;
+          <span id="stepAnalyst" class="step-pill px-2.5 py-0.5 rounded bg-slate-900/80 text-slate-500 border border-slate-800 opacity-60">Analyst</span> &rarr;
+          <span id="stepCritic" class="step-pill px-2.5 py-0.5 rounded bg-slate-900/80 text-slate-500 border border-slate-800 opacity-60">Critic</span>
         </div>
       </div>
 
       <!-- Active Research Question Title Display -->
-      <div id="reportHeader" class="hidden animate-fade-in-up">
+      <div id="reportHeader">
         <div class="flex items-center gap-2 text-[11px] font-mono text-emerald-400 uppercase tracking-wider mb-2">
           <i class="fa-solid fa-circle-check text-[9px]"></i>
           <span id="reportMetaBadge">Verified Grounded Synthesis &bull; Pakistan Economic Survey (2023–24)</span>
@@ -223,7 +228,7 @@
       </div>
 
       <!-- Executive Editorial Document Container -->
-      <article id="reportContainer" class="hidden prose-editorial bg-[#111726]/60 border border-slate-800/80 rounded-2xl p-8 shadow-xl animate-fade-in-up">
+      <article id="reportContainer" class="prose-editorial bg-[#111726]/60 border border-slate-800/80 rounded-2xl p-8 shadow-xl transition-opacity duration-500">
 
         <!-- Executive Milestone Timeline Strip -->
         <div id="timelineStrip" class="mb-6 py-4 px-5 rounded-xl bg-[#0d1322] border border-slate-800 shadow-inner">
@@ -266,7 +271,7 @@
         <div id="reportMarkdown" class="space-y-4"></div>
 
         <!-- SECTION: Macroeconomic Visual Chart (Scroll-Triggered Reveal) -->
-        <div id="chartSection" class="hidden mt-8 pt-6 border-t border-slate-800/80">
+        <div id="chartSection" class="mt-8 pt-6 border-t border-slate-800/80">
           <div class="flex items-center justify-between mb-2">
             <h3 class="text-base font-semibold text-white tracking-tight flex items-center gap-2">
               <i class="fa-solid fa-chart-area text-emerald-400 text-sm"></i>
@@ -739,7 +744,7 @@
       if (!chartSection) return;
 
       chartDrawn = false;
-      chartSection.classList.remove("hidden", "revealed");
+      chartSection.classList.remove("revealed");
 
       if (chartObserver) {
         chartObserver.disconnect();
@@ -790,32 +795,102 @@
       showCitationModal(doc, `Page ${page}`, snippet);
     }
 
-    function updateStepIndicator(agentName) {
-      const steps = [
-        { id: "stepRouter", key: "router", label: "Router" },
-        { id: "stepPlanner", key: "planner", label: "Planner" },
-        { id: "stepResearcher", key: "researcher", label: "Researcher" },
-        { id: "stepAnalyst", key: "analyst", label: "Analyst" },
-        { id: "stepCritic", key: "critic", label: "Critic" }
-      ];
+    // Slow, deliberate focus movement controller between agents
+    const AGENTS_LIST = ["router", "planner", "researcher", "analyst", "critic"];
+    let currentFocusIdx = -1;
+    let targetFocusIdx = -1;
+    let isMovingFocus = false;
+    let statusMessageQueue = {};
 
-      const currentIdx = steps.findIndex(s => s.key === agentName.toLowerCase());
+    function triggerStepFocus(agentName, message) {
+      const idx = AGENTS_LIST.indexOf(agentName.toLowerCase());
+      if (idx >= 0) {
+        if (message) statusMessageQueue[idx] = message;
+        if (idx > targetFocusIdx) {
+          targetFocusIdx = idx;
+        }
+      }
+      if (!isMovingFocus) {
+        advanceFocusSlowly();
+      }
+    }
+
+    async function advanceFocusSlowly() {
+      isMovingFocus = true;
+      while (currentFocusIdx < targetFocusIdx) {
+        currentFocusIdx++;
+        renderStepIndicator(currentFocusIdx);
+        if (statusMessageQueue[currentFocusIdx]) {
+          const statusText = document.getElementById("statusText");
+          if (statusText) statusText.innerText = statusMessageQueue[currentFocusIdx];
+        }
+        // Slow, calm movement between agents: 900ms per agent focus step
+        await new Promise(r => setTimeout(r, 900));
+      }
+      isMovingFocus = false;
+    }
+
+    function renderStepIndicator(activeIdx) {
+      const steps = [
+        { id: "stepRouter", label: "Router" },
+        { id: "stepPlanner", label: "Planner" },
+        { id: "stepResearcher", label: "Researcher" },
+        { id: "stepAnalyst", label: "Analyst" },
+        { id: "stepCritic", label: "Critic" }
+      ];
 
       steps.forEach((step, idx) => {
         const el = document.getElementById(step.id);
         if (!el) return;
 
-        if (idx < currentIdx) {
+        if (idx < activeIdx) {
           // Completed step
-          el.className = "px-2 py-0.5 rounded bg-emerald-950/50 text-emerald-400 border border-emerald-500/30 font-medium transition-all";
+          el.className = "step-pill px-2.5 py-0.5 rounded bg-emerald-950/60 text-emerald-400 border border-emerald-500/30 font-medium";
           el.innerHTML = `${step.label} <span class="text-[9px]">✓</span>`;
-        } else if (idx === currentIdx) {
-          // Currently Working - Prominent Moving Focus!
-          el.className = "px-2.5 py-0.5 rounded bg-emerald-500 text-slate-950 font-bold shadow-md shadow-emerald-500/40 ring-1 ring-emerald-300 scale-105 transition-all";
+        } else if (idx === activeIdx) {
+          // Currently focused step - slow, smooth, glowing focus!
+          el.className = "step-pill px-3 py-0.5 rounded bg-emerald-500 text-slate-950 font-bold shadow-lg shadow-emerald-500/40 ring-2 ring-emerald-300/80 scale-105";
           el.innerHTML = `${step.label}`;
         } else {
           // Upcoming step
-          el.className = "px-2 py-0.5 rounded bg-slate-900 text-slate-500 border border-slate-800 transition-all opacity-60";
+          el.className = "step-pill px-2.5 py-0.5 rounded bg-slate-900/80 text-slate-500 border border-slate-800 opacity-60";
+          el.innerHTML = `${step.label}`;
+        }
+      });
+    }
+
+    function markAllStepsComplete() {
+      const steps = [
+        { id: "stepRouter", label: "Router" },
+        { id: "stepPlanner", label: "Planner" },
+        { id: "stepResearcher", label: "Researcher" },
+        { id: "stepAnalyst", label: "Analyst" },
+        { id: "stepCritic", label: "Critic" }
+      ];
+      steps.forEach(step => {
+        const el = document.getElementById(step.id);
+        if (el) {
+          el.className = "step-pill px-2.5 py-0.5 rounded bg-emerald-950/60 text-emerald-400 border border-emerald-500/30 font-medium";
+          el.innerHTML = `${step.label} <span class="text-[9px]">✓</span>`;
+        }
+      });
+    }
+
+    function resetStepsToInitial() {
+      currentFocusIdx = -1;
+      targetFocusIdx = -1;
+      statusMessageQueue = {};
+      const steps = [
+        { id: "stepRouter", label: "Router" },
+        { id: "stepPlanner", label: "Planner" },
+        { id: "stepResearcher", label: "Researcher" },
+        { id: "stepAnalyst", label: "Analyst" },
+        { id: "stepCritic", label: "Critic" }
+      ];
+      steps.forEach(step => {
+        const el = document.getElementById(step.id);
+        if (el) {
+          el.className = "step-pill px-2.5 py-0.5 rounded bg-slate-900/80 text-slate-500 border border-slate-800 opacity-60";
           el.innerHTML = `${step.label}`;
         }
       });
@@ -827,27 +902,27 @@
 
       const runBtn = document.getElementById("runBtn");
       const statusCard = document.getElementById("statusCard");
+      const statusIcon = document.getElementById("statusIcon");
       const statusText = document.getElementById("statusText");
-      const reportHeader = document.getElementById("reportHeader");
       const activeQuestionHeading = document.getElementById("activeQuestionHeading");
       const reportContainer = document.getElementById("reportContainer");
       const reportMarkdown = document.getElementById("reportMarkdown");
       const timelineStrip = document.getElementById("timelineStrip");
-      const chartSection = document.getElementById("chartSection");
       const evidenceList = document.getElementById("evidenceList");
       const chunkCount = document.getElementById("chunkCount");
 
       runBtn.disabled = true;
       runBtn.classList.add("opacity-50");
-      statusCard.classList.remove("hidden");
-      statusText.innerText = "Router evaluating intent & domain classification...";
-      updateStepIndicator("router");
 
-      reportHeader.classList.add("hidden");
-      reportContainer.classList.add("hidden");
-      chartSection.classList.remove("revealed");
-      chartSection.classList.add("hidden");
+      // UI stays rock-solid: zero clearing, zero layout shift!
       activeQuestionHeading.innerText = query;
+      reportContainer.classList.add("opacity-70");
+
+      // Set banner to active running state with loading wheel
+      if (statusIcon) statusIcon.className = "fa-solid fa-circle-notch fa-spin text-emerald-400 text-sm shrink-0";
+      if (statusCard) statusCard.className = "p-4 rounded-xl bg-[#111726] border border-emerald-500/40 flex items-center justify-between text-xs font-mono shadow-md transition-colors duration-500";
+      resetStepsToInitial();
+      triggerStepFocus("router", "🧭 Router Agent: Classifying intent & domain scope...");
 
       currentEvidenceChunks = [];
 
@@ -873,14 +948,19 @@
               const data = JSON.parse(line.substring(6));
 
               if (data.type === "status") {
-                statusText.innerText = data.message;
                 const node = (data.node || "").toLowerCase();
                 const lower = (data.message || "").toLowerCase();
-                if (node.includes("router") || node.includes("supervisor") || lower.includes("router")) updateStepIndicator("router");
-                else if (node.includes("planner") || lower.includes("planner")) updateStepIndicator("planner");
-                else if (node.includes("researcher") || lower.includes("researcher")) updateStepIndicator("researcher");
-                else if (node.includes("analyst") || lower.includes("analyst")) updateStepIndicator("analyst");
-                else if (node.includes("critic") || lower.includes("critic")) updateStepIndicator("critic");
+                if (node.includes("router") || node.includes("supervisor") || lower.includes("router")) {
+                  triggerStepFocus("router", data.message);
+                } else if (node.includes("planner") || lower.includes("planner")) {
+                  triggerStepFocus("planner", data.message);
+                } else if (node.includes("researcher") || lower.includes("researcher")) {
+                  triggerStepFocus("researcher", data.message);
+                } else if (node.includes("analyst") || lower.includes("analyst")) {
+                  triggerStepFocus("analyst", data.message);
+                } else if (node.includes("critic") || lower.includes("critic")) {
+                  triggerStepFocus("critic", data.message);
+                }
               } else if (data.type === "evidence") {
                 currentEvidenceChunks = data.chunks || [];
                 chunkCount.innerText = `${currentEvidenceChunks.length} chunks`;
@@ -894,9 +974,19 @@
                   </div>
                 `).join("");
               } else if (data.type === "final") {
-                statusCard.classList.add("hidden");
-                reportHeader.classList.remove("hidden");
-                reportContainer.classList.remove("hidden");
+                // Smoothly ensure slow focus movement reaches Critic before completing
+                targetFocusIdx = 4;
+                statusMessageQueue[4] = "🛡️ Critic Agent: Auditing citations against official source texts...";
+
+                while (isMovingFocus || currentFocusIdx < 4) {
+                  await new Promise(r => setTimeout(r, 100));
+                }
+                await new Promise(r => setTimeout(r, 450));
+
+                markAllStepsComplete();
+                if (statusIcon) statusIcon.className = "fa-solid fa-circle-check text-emerald-400 text-sm shrink-0";
+                statusText.innerText = "Multi-Agent Synthesis Complete & Grounded in PES 2023–24";
+                if (statusCard) statusCard.className = "p-4 rounded-xl bg-[#111726] border border-slate-800/80 flex items-center justify-between text-xs font-mono shadow-md transition-colors duration-500";
 
                 // Check query type for timeline strip display
                 const isInflation = query.toLowerCase().includes("inflation");
@@ -906,7 +996,9 @@
                   timelineStrip.classList.add("hidden");
                 }
 
+                // Render report in place smoothly
                 reportMarkdown.innerHTML = formatReportWithCitations(data.report);
+                reportContainer.classList.remove("opacity-70");
                 loadMemory();
 
                 if (data.telemetry) {
@@ -915,7 +1007,7 @@
                   document.getElementById("telCost").innerText = data.telemetry.estimated_cost_usd;
                 }
 
-                // Activate scroll-triggered chart reveal when the user reaches the bottom
+                // Reset and observe chart when user scrolls down
                 setupScrollTriggeredChart();
 
               } else if (data.type === "evaluation") {
@@ -930,14 +1022,40 @@
         }
       } catch (err) {
         document.getElementById("statusText").innerText = "❌ Research failed: " + err.message;
+        if (statusIcon) statusIcon.className = "fa-solid fa-triangle-exclamation text-rose-400 text-sm shrink-0";
+        reportContainer.classList.remove("opacity-70");
       } finally {
         runBtn.disabled = false;
         runBtn.classList.remove("opacity-50");
       }
     }
 
-    // Scroll-triggered chart on initial page load
+    const INITIAL_REPORT = `Based on official data from the **Pakistan Economic Survey (2023–24)**, inflationary pressures in Pakistan began to ease notably during FY 2024 following an extended period of historic highs. This decisive turnaround was driven by aggressive monetary tightening by the central bank, continued fiscal consolidation, and significant improvements in domestic supply chains that stabilized primary food and commodity prices [Pakistan Economic Survey (2023-24), Page 1].
+
+### Inflation Trajectory & Key Figures in 2024
+* **May 2024 Milestone (30-Month Low):** On a year-on-year basis, headline Consumer Price Index (CPI) inflation dropped to **11.8 percent in May 2024**. This marks the lowest single inflation reading recorded in Pakistan over the preceding 30 months, underscoring significant disinflation momentum across the economy [Pakistan Economic Survey (2023-24), Page 1].
+* **Decline from Historic Peak:** This decline represents a substantial reversal from the historic peak of **38.0 percent recorded in May 2023**. Over the course of the fiscal year, headline inflation receded by more than 26 percentage points as contractionary policy mechanisms took full effect [Pakistan Economic Survey (2023-24), Page 1].
+* **Transition Period (April 2024):** In the immediate preceding month of April 2024, coordinated policy responses had already brought headline inflation down to **17.3 percent**, paving the way for the single-digit transition expected later in the calendar year [Pakistan Economic Survey (2023-24), Page 11].
+
+### Monetary Policy Stance & SBP Response
+To suppress persistent second-round inflationary effects and anchor medium-term inflation expectations, the **State Bank of Pakistan (SBP)** maintained an uncompromisingly tight monetary stance throughout the majority of FY 2024. The benchmark policy rate was held at a record high of **22.0 percent** across consecutive Monetary Policy Committee meetings from July 2023 through April 2024 [Pakistan Economic Survey (2023-24), Page 2, 9].
+
+### Medium-Term Target & Economic Outlook
+Driven by continuous stabilization measures, the Monetary Policy Committee projects headline inflation to decline further toward the medium-term target band of **5 to 7 percent by September 2025**. Sustaining this disinflation path relies on fiscal discipline, stable exchange rates, and absence of external commodity shocks [Pakistan Economic Survey (2023-24), Page 11].`;
+
+    const INITIAL_CHUNKS = [
+      { source: "Pakistan Economic Survey (2023–24)", fiscal_year: "2023-24", page_number: 1, snippet: "Headline CPI inflation dropped to 11.8 percent on a year-on-year basis in May 2024, the lowest in 30 months, down from a peak of 38.0% in May 2023." },
+      { source: "Pakistan Economic Survey (2023–24)", fiscal_year: "2023-24", page_number: "2, 9", snippet: "The SBP maintained a tight monetary policy stance, keeping the benchmark policy rate at 22 percent between July 2023 and April 2024 to suppress inflation." },
+      { source: "Pakistan Economic Survey (2023–24)", fiscal_year: "2023-24", page_number: 11, snippet: "Inflation reduced to 17.3 percent by April 2024 through coordinated policy actions. The MPC projects medium-term inflation toward the 5-7% target band by Sep 2025." }
+    ];
+
+    // Scroll-triggered chart and initial report on load
     window.addEventListener("DOMContentLoaded", () => {
+      currentEvidenceChunks = INITIAL_CHUNKS;
+      const reportMarkdown = document.getElementById("reportMarkdown");
+      if (reportMarkdown) {
+        reportMarkdown.innerHTML = formatReportWithCitations(INITIAL_REPORT);
+      }
       setupScrollTriggeredChart();
     });
   </script>
