@@ -196,70 +196,22 @@
         </div>
       </div>
 
-      <!-- Agent Step-by-Step Live Workflow & Flow Pipeline -->
-      <div id="statusCard" class="hidden p-5 rounded-2xl bg-[#0f172a]/95 border border-emerald-500/30 shadow-xl space-y-4 animate-fade-in-up">
-        
-        <!-- Header: Loading Wheel + Dynamic Agent Title -->
-        <div class="flex items-center justify-between border-b border-slate-800/80 pb-3">
-          <div class="flex items-center gap-3">
-            <!-- Loading Wheel Spinner -->
-            <div class="h-6 w-6 rounded-full border-2 border-emerald-500/20 border-t-emerald-400 animate-spin shrink-0"></div>
-            <div>
-              <span id="activeAgentRole" class="text-xs font-mono font-bold text-white uppercase tracking-wider block">Router Agent Active</span>
-              <span id="statusText" class="text-xs text-emerald-400/90 font-mono mt-0.5">Evaluating query intent & domain classification...</span>
-            </div>
-          </div>
-          <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 hidden sm:inline-block">Live Graph Execution</span>
+      <!-- Agent Step-by-Step Streaming Progress Banner -->
+      <div id="statusCard" class="hidden p-4 rounded-xl bg-[#111726] border border-emerald-500/30 flex items-center justify-between text-xs font-mono shadow-md animate-fade-in-up">
+        <div class="flex items-center gap-3">
+          <span class="relative flex h-2.5 w-2.5">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+          </span>
+          <span id="statusText" class="text-emerald-300">Agents activated: Router evaluating intent...</span>
         </div>
-
-        <!-- 5-Stage Agent Flow Visual Pipeline -->
-        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 relative">
-          <!-- Stage 1: Router -->
-          <div id="stepRouter" class="flex flex-col items-center p-2.5 rounded-xl border border-slate-800 bg-slate-900/60 transition-all text-center">
-            <div class="step-icon h-7 w-7 rounded-lg flex items-center justify-center text-xs mb-1 bg-slate-800 text-slate-400 transition-colors">
-              <i class="fa-solid fa-compass"></i>
-            </div>
-            <span class="text-[11px] font-bold text-slate-300 font-mono">1. Router</span>
-            <span class="step-status text-[9px] text-slate-500 font-mono mt-0.5">Pending</span>
-          </div>
-
-          <!-- Stage 2: Planner -->
-          <div id="stepPlanner" class="flex flex-col items-center p-2.5 rounded-xl border border-slate-800 bg-slate-900/60 transition-all text-center">
-            <div class="step-icon h-7 w-7 rounded-lg flex items-center justify-center text-xs mb-1 bg-slate-800 text-slate-400 transition-colors">
-              <i class="fa-solid fa-list-check"></i>
-            </div>
-            <span class="text-[11px] font-bold text-slate-300 font-mono">2. Planner</span>
-            <span class="step-status text-[9px] text-slate-500 font-mono mt-0.5">Pending</span>
-          </div>
-
-          <!-- Stage 3: Researcher -->
-          <div id="stepResearcher" class="flex flex-col items-center p-2.5 rounded-xl border border-slate-800 bg-slate-900/60 transition-all text-center">
-            <div class="step-icon h-7 w-7 rounded-lg flex items-center justify-center text-xs mb-1 bg-slate-800 text-slate-400 transition-colors">
-              <i class="fa-solid fa-magnifying-glass-chart"></i>
-            </div>
-            <span class="text-[11px] font-bold text-slate-300 font-mono">3. Research</span>
-            <span class="step-status text-[9px] text-slate-500 font-mono mt-0.5">Pending</span>
-          </div>
-
-          <!-- Stage 4: Analyst -->
-          <div id="stepAnalyst" class="flex flex-col items-center p-2.5 rounded-xl border border-slate-800 bg-slate-900/60 transition-all text-center">
-            <div class="step-icon h-7 w-7 rounded-lg flex items-center justify-center text-xs mb-1 bg-slate-800 text-slate-400 transition-colors">
-              <i class="fa-solid fa-brain"></i>
-            </div>
-            <span class="text-[11px] font-bold text-slate-300 font-mono">4. Analyst</span>
-            <span class="step-status text-[9px] text-slate-500 font-mono mt-0.5">Pending</span>
-          </div>
-
-          <!-- Stage 5: Critic -->
-          <div id="stepCritic" class="col-span-2 sm:col-span-1 flex flex-col items-center p-2.5 rounded-xl border border-slate-800 bg-slate-900/60 transition-all text-center">
-            <div class="step-icon h-7 w-7 rounded-lg flex items-center justify-center text-xs mb-1 bg-slate-800 text-slate-400 transition-colors">
-              <i class="fa-solid fa-shield-halved"></i>
-            </div>
-            <span class="text-[11px] font-bold text-slate-300 font-mono">5. Critic</span>
-            <span class="step-status text-[9px] text-slate-500 font-mono mt-0.5">Pending</span>
-          </div>
+        <div class="flex items-center gap-1.5 text-[10px] text-slate-400">
+          <span id="stepRouter" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">Router</span> &rarr;
+          <span id="stepPlanner" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">Planner</span> &rarr;
+          <span id="stepResearcher" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">Researcher</span> &rarr;
+          <span id="stepAnalyst" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">Analyst</span> &rarr;
+          <span id="stepCritic" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">Critic</span>
         </div>
-
       </div>
 
       <!-- Active Research Question Title Display -->
@@ -841,71 +793,28 @@
       showCitationModal(doc, `Page ${page}`, snippet);
     }
 
-    function updateStepIndicator(agentName, customMsg) {
-      const steps = ["router", "planner", "researcher", "analyst", "critic"];
-      const stepIndices = { router: 0, planner: 1, researcher: 2, analyst: 3, critic: 4 };
-      const currentIdx = stepIndices[agentName.toLowerCase()] ?? 0;
-
-      const roleTitles = {
-        router: "1. Intent Router Agent Active",
-        planner: "2. Research Planner Agent Active",
-        researcher: "3. Hybrid Retrieval Researcher Active",
-        analyst: "4. Policy Synthesis Analyst Active",
-        critic: "5. Reflection & Verification Critic Active"
-      };
-
-      const defaultMsgs = {
-        router: "Evaluating query intent & macroeconomic domain scope...",
-        planner: "Formulating multi-angle research hypothesis & sub-queries...",
-        researcher: "Executing Hybrid Dense Vector + BM25 RRF retrieval over 211 chunks...",
-        analyst: "Synthesizing grounded economic findings with official [Page X] citations...",
-        critic: "Auditing citations and validating consistency against source text..."
-      };
-
-      const roleEl = document.getElementById("activeAgentRole");
-      const msgEl = document.getElementById("statusText");
-      if (roleEl) roleEl.innerText = roleTitles[agentName.toLowerCase()] || "Multi-Agent Workflow Active";
-      if (msgEl) msgEl.innerText = customMsg || defaultMsgs[agentName.toLowerCase()] || "";
-
-      steps.forEach((name, idx) => {
-        const el = document.getElementById("step" + name.charAt(0).toUpperCase() + name.slice(1));
-        if (!el) return;
-        const iconEl = el.querySelector(".step-icon");
-        const statusEl = el.querySelector(".step-status");
-
-        if (idx < currentIdx) {
-          // Completed step
-          el.className = "flex flex-col items-center p-2.5 rounded-xl border border-emerald-500/30 bg-emerald-950/20 text-center transition-all";
-          if (iconEl) {
-            iconEl.className = "step-icon h-7 w-7 rounded-lg flex items-center justify-center text-xs mb-1 bg-emerald-500/20 text-emerald-400 font-bold";
-            iconEl.innerHTML = '<i class="fa-solid fa-check text-xs"></i>';
-          }
-          if (statusEl) {
-            statusEl.className = "step-status text-[9px] text-emerald-400 font-mono mt-0.5";
-            statusEl.innerText = "Completed ✓";
-          }
-        } else if (idx === currentIdx) {
-          // Current active step
-          el.className = "flex flex-col items-center p-2.5 rounded-xl border border-emerald-500/70 bg-emerald-500/15 text-center shadow-lg shadow-emerald-500/20 scale-105 transition-all";
-          if (iconEl) {
-            iconEl.className = "step-icon h-7 w-7 rounded-lg flex items-center justify-center text-xs mb-1 bg-emerald-500 text-slate-950 font-bold shadow-sm";
-          }
-          if (statusEl) {
-            statusEl.className = "step-status text-[9px] text-emerald-300 font-bold font-mono mt-0.5 flex items-center gap-1";
-            statusEl.innerHTML = '<span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span> Working';
-          }
-        } else {
-          // Pending step
-          el.className = "flex flex-col items-center p-2.5 rounded-xl border border-slate-800 bg-slate-900/40 text-center transition-all opacity-50";
-          if (iconEl) {
-            iconEl.className = "step-icon h-7 w-7 rounded-lg flex items-center justify-center text-xs mb-1 bg-slate-800 text-slate-500";
-          }
-          if (statusEl) {
-            statusEl.className = "step-status text-[9px] text-slate-500 font-mono mt-0.5";
-            statusEl.innerText = "Pending";
-          }
-        }
+    function updateStepIndicator(agentName) {
+      const steps = ["stepRouter", "stepPlanner", "stepResearcher", "stepAnalyst", "stepCritic"];
+      steps.forEach(s => {
+        const el = document.getElementById(s);
+        if (el) el.className = "px-1.5 py-0.5 rounded bg-slate-800 text-slate-500";
       });
+
+      const map = {
+        router: "stepRouter",
+        planner: "stepPlanner",
+        researcher: "stepResearcher",
+        analyst: "stepAnalyst",
+        critic: "stepCritic"
+      };
+
+      const activeId = map[agentName.toLowerCase()];
+      if (activeId) {
+        const activeEl = document.getElementById(activeId);
+        if (activeEl) {
+          activeEl.className = "px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold border border-emerald-500/30";
+        }
+      }
     }
 
     async function runResearch() {
@@ -914,6 +823,7 @@
 
       const runBtn = document.getElementById("runBtn");
       const statusCard = document.getElementById("statusCard");
+      const statusText = document.getElementById("statusText");
       const reportHeader = document.getElementById("reportHeader");
       const activeQuestionHeading = document.getElementById("activeQuestionHeading");
       const reportContainer = document.getElementById("reportContainer");
@@ -926,7 +836,8 @@
       runBtn.disabled = true;
       runBtn.classList.add("opacity-50");
       statusCard.classList.remove("hidden");
-      updateStepIndicator("router", "Router evaluating intent & domain classification...");
+      statusText.innerText = "Router evaluating intent & domain classification...";
+      updateStepIndicator("router");
 
       reportHeader.classList.add("hidden");
       reportContainer.classList.add("hidden");
@@ -958,12 +869,13 @@
               const data = JSON.parse(line.substring(6));
 
               if (data.type === "status") {
+                statusText.innerText = data.message;
                 const lower = data.message.toLowerCase();
-                if (lower.includes("router")) updateStepIndicator("router", data.message);
-                else if (lower.includes("planner")) updateStepIndicator("planner", data.message);
-                else if (lower.includes("researcher")) updateStepIndicator("researcher", data.message);
-                else if (lower.includes("analyst")) updateStepIndicator("analyst", data.message);
-                else if (lower.includes("critic")) updateStepIndicator("critic", data.message);
+                if (lower.includes("router")) updateStepIndicator("router");
+                else if (lower.includes("planner")) updateStepIndicator("planner");
+                else if (lower.includes("researcher")) updateStepIndicator("researcher");
+                else if (lower.includes("analyst")) updateStepIndicator("analyst");
+                else if (lower.includes("critic")) updateStepIndicator("critic");
               } else if (data.type === "evidence") {
                 currentEvidenceChunks = data.chunks || [];
                 chunkCount.innerText = `${currentEvidenceChunks.length} chunks`;
