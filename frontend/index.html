@@ -199,18 +199,15 @@
       <!-- Agent Step-by-Step Streaming Progress Banner -->
       <div id="statusCard" class="hidden p-4 rounded-xl bg-[#111726] border border-emerald-500/30 flex items-center justify-between text-xs font-mono shadow-md animate-fade-in-up">
         <div class="flex items-center gap-3">
-          <span class="relative flex h-2.5 w-2.5">
-            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-          </span>
+          <i class="fa-solid fa-circle-notch fa-spin text-emerald-400 text-sm shrink-0"></i>
           <span id="statusText" class="text-emerald-300">Agents activated: Router evaluating intent...</span>
         </div>
         <div class="flex items-center gap-1.5 text-[10px] text-slate-400">
-          <span id="stepRouter" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">Router</span> &rarr;
-          <span id="stepPlanner" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">Planner</span> &rarr;
-          <span id="stepResearcher" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">Researcher</span> &rarr;
-          <span id="stepAnalyst" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">Analyst</span> &rarr;
-          <span id="stepCritic" class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">Critic</span>
+          <span id="stepRouter" class="px-2 py-0.5 rounded transition-all">Router</span> &rarr;
+          <span id="stepPlanner" class="px-2 py-0.5 rounded transition-all">Planner</span> &rarr;
+          <span id="stepResearcher" class="px-2 py-0.5 rounded transition-all">Researcher</span> &rarr;
+          <span id="stepAnalyst" class="px-2 py-0.5 rounded transition-all">Analyst</span> &rarr;
+          <span id="stepCritic" class="px-2 py-0.5 rounded transition-all">Critic</span>
         </div>
       </div>
 
@@ -794,27 +791,34 @@
     }
 
     function updateStepIndicator(agentName) {
-      const steps = ["stepRouter", "stepPlanner", "stepResearcher", "stepAnalyst", "stepCritic"];
-      steps.forEach(s => {
-        const el = document.getElementById(s);
-        if (el) el.className = "px-1.5 py-0.5 rounded bg-slate-800 text-slate-500";
-      });
+      const steps = [
+        { id: "stepRouter", key: "router", label: "Router" },
+        { id: "stepPlanner", key: "planner", label: "Planner" },
+        { id: "stepResearcher", key: "researcher", label: "Researcher" },
+        { id: "stepAnalyst", key: "analyst", label: "Analyst" },
+        { id: "stepCritic", key: "critic", label: "Critic" }
+      ];
 
-      const map = {
-        router: "stepRouter",
-        planner: "stepPlanner",
-        researcher: "stepResearcher",
-        analyst: "stepAnalyst",
-        critic: "stepCritic"
-      };
+      const currentIdx = steps.findIndex(s => s.key === agentName.toLowerCase());
 
-      const activeId = map[agentName.toLowerCase()];
-      if (activeId) {
-        const activeEl = document.getElementById(activeId);
-        if (activeEl) {
-          activeEl.className = "px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold border border-emerald-500/30";
+      steps.forEach((step, idx) => {
+        const el = document.getElementById(step.id);
+        if (!el) return;
+
+        if (idx < currentIdx) {
+          // Completed step
+          el.className = "px-2 py-0.5 rounded bg-emerald-950/50 text-emerald-400 border border-emerald-500/30 font-medium transition-all";
+          el.innerHTML = `${step.label} <span class="text-[9px]">✓</span>`;
+        } else if (idx === currentIdx) {
+          // Currently Working - Prominent Moving Focus!
+          el.className = "px-2.5 py-0.5 rounded bg-emerald-500 text-slate-950 font-bold shadow-md shadow-emerald-500/40 ring-1 ring-emerald-300 scale-105 transition-all";
+          el.innerHTML = `${step.label}`;
+        } else {
+          // Upcoming step
+          el.className = "px-2 py-0.5 rounded bg-slate-900 text-slate-500 border border-slate-800 transition-all opacity-60";
+          el.innerHTML = `${step.label}`;
         }
-      }
+      });
     }
 
     async function runResearch() {
