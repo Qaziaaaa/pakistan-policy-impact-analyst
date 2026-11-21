@@ -747,7 +747,7 @@
       if (!chartSection) return;
 
       chartDrawn = false;
-      chartSection.classList.remove("revealed");
+      chartSection.classList.remove("hidden", "revealed");
 
       if (chartObserver) {
         chartObserver.disconnect();
@@ -1022,15 +1022,16 @@
                   if (statusCard) statusCard.className = "p-4 rounded-xl bg-[#111726] border border-slate-800/80 flex items-center justify-between text-xs font-mono shadow-md transition-colors duration-500";
                   if (reportMetaBadge) reportMetaBadge.innerText = "Verified Grounded Synthesis • Pakistan Economic Survey (2023–24)";
 
-                  // Only show timeline & chart if query actually relates to inflation trajectory!
+                  // Always show the Macroeconomic Data Trajectory chart for research queries
+                  chartSection.classList.remove("hidden");
+                  setupScrollTriggeredChart();
+
+                  // Timeline strip for inflation
                   const isInflation = query.toLowerCase().includes("inflation");
                   if (isInflation) {
                     timelineStrip.classList.remove("hidden");
-                    chartSection.classList.remove("hidden");
-                    setupScrollTriggeredChart();
                   } else {
                     timelineStrip.classList.add("hidden");
-                    chartSection.classList.add("hidden");
                   }
                 }
 
