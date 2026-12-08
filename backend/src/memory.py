@@ -1,4 +1,7 @@
+import json
+import math
 import os
+import re
 from datetime import datetime
 from dotenv import load_dotenv
 from sqlalchemy import (
@@ -80,6 +83,18 @@ class ChatMessage(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
 
     session = relationship("ChatSession", back_populates="messages")
+
+
+class UserMemory(Base):
+    """Cross-session semantic memory (facts, preferences, research takeaways) per user."""
+    __tablename__ = "user_memories"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(String(100), nullable=False, index=True)
+    memory_type = Column(String(40), nullable=False, default="fact")  # "preference", "fact", "takeaway"
+    content = Column(Text, nullable=False)
+    embedding_json = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
 
 
 # Create tables
@@ -360,6 +375,181 @@ class LongTermMemory:
                 return True
         except Exception:
             return False
+
+    @staticmethod
+    def _embed_text(text: str) -> list[float]:
+        """Generates a 3072-dim Gemini embedding if API key is available, else []."""
+        api_key = os.getenv("GEMINI_API_KEY")
+        if not api_key or not text.strip():
+            return []
+        try:
+            from google import genai
+            client = genai.Client(api_key=api_key)
+            res = client.models.embed_content(model="gemini-embedding-001", contents=text[:1500])
+            return list(res.embeddings[0].values)
+        except Exception:
+            return []
+
+    @staticmethod
+    def _cosine_sim(a: list[float], b: list[float]) -> float:
+        if not a or not b or len(a) != len(b):
+            return 0.0
+        dot = sum(x * y for x, y in zip(a, b))
+        na = math.sqrt(sum(x * x for x in a))
+        nb = math.sqrt(sum(y * y for y in b))
+        return dot / (na * nb) if na > 0 and nb > 0 else 0.0
+
+    def save_semantic_memory(self, user_id: str, content: str, memory_type: str = "fact") -> dict:
+        """Persists a deduplicated cross-session semantic memory in PostgreSQL."""
+        cleaned = (content or "").strip()
+        if not cleaned:
+            return {"saved": False}
+
+        emb = self._embed_text(cleaned)
+        with self._get_session() as db:
+            existing = (
+                db.query(UserMemory)
+                .filter(UserMemory.user_id == user_id)
+                .order_by(UserMemory.created_at.desc())
+                .limit(30)
+                .all()
+            )
+            for row in existing:
+                if row.content.strip().lower() == cleaned.lower():
+                    return {"id": row.id, "saved": False, "reason": "duplicate", "content": row.content}
+
+            mem = UserMemory(
+                user_id=user_id,
+                memory_type=memory_type,
+                content=cleaned,
+                embedding_json=json.dumps(emb) if emb else None,
+            )
+            db.add(mem)
+            db.commit()
+            db.refresh(mem)
+            return {"id": mem.id, "saved": True, "memory_type": mem.memory_type, "content": mem.content}
+
+    def retrieve_relevant_memories(self, user_id: str, query: str, top_k: int = 5) -> list[dict]:
+        """Retrieves the most relevant cross-session memories using cosine + lexical similarity."""
+        try:
+            with self._get_session() as db:
+                rows = (
+                    db.query(UserMemory)
+                    .filter(UserMemory.user_id == user_id)
+                    .order_by(UserMemory.created_at.desc())
+                    .limit(50)
+                    .all()
+                )
+        except Exception:
+            return []
+
+        if not rows:
+            return []
+
+        q_emb = self._embed_text(query)
+        q_tokens = set(re.findall(r"\b\w+\b", (query or "").lower()))
+
+        scored = []
+        for r in rows:
+            sim = 0.0
+            if q_emb and r.embedding_json:
+                try:
+                    sim = self._cosine_sim(q_emb, json.loads(r.embedding_json))
+                except Exception:
+                    sim = 0.0
+            r_tokens = set(re.findall(r"\b\w+\b", r.content.lower()))
+            overlap = len(q_tokens & r_tokens) / max(len(q_tokens), 1)
+            # Preferences always get a slight boost so user style rules apply across all sessions
+            pref_boost = 0.25 if r.memory_type == "preference" else 0.0
+            total_score = round((sim * 0.7) + (overlap * 0.3) + pref_boost, 4)
+            scored.append({
+                "id": r.id,
+                "memory_type": r.memory_type,
+                "content": r.content,
+                "score": total_score,
+                "created_at": r.created_at.isoformat() if r.created_at else None,
+            })
+
+        scored.sort(key=lambda x: x["score"], reverse=True)
+        return scored[:top_k]
+
+    def list_semantic_memories(self, user_id: str, limit: int = 25) -> list[dict]:
+        try:
+            with self._get_session() as db:
+                rows = (
+                    db.query(UserMemory)
+                    .filter(UserMemory.user_id == user_id)
+                    .order_by(UserMemory.created_at.desc())
+                    .limit(limit)
+                    .all()
+                )
+                return [
+                    {
+                        "id": r.id,
+                        "memory_type": r.memory_type,
+                        "content": r.content,
+                        "created_at": r.created_at.isoformat() if r.created_at else None,
+                    }
+                    for r in rows
+                ]
+        except Exception:
+            return []
+
+    def delete_semantic_memory(self, memory_id: int) -> bool:
+        try:
+            with self._get_session() as db:
+                row = db.query(UserMemory).filter(UserMemory.id == memory_id).first()
+                if not row:
+                    return False
+                db.delete(row)
+                db.commit()
+                return True
+        except Exception:
+            return False
+
+    def extract_and_store_memories(self, user_id: str, query: str, response_text: str) -> list[dict]:
+        """
+        Automatically extracts user preferences/facts (like ChatGPT Memory)
+        and key economic takeaways after each turn.
+        """
+        saved_items = []
+        q_lower = (query or "").lower()
+
+        # 1. Deterministic capture of explicit user preferences/identity statements
+        pref_triggers = ("remember ", "i am a ", "i'm a ", "i prefer ", "always ", "keep answers ", "bullet points", "short summary")
+        if any(t in q_lower for t in pref_triggers):
+            saved_items.append(self.save_semantic_memory(user_id, f"User preference/note: {query.strip()[:220]}", memory_type="preference"))
+
+        # 2. LLM-assisted extraction for implicit preferences or key research takeaways
+        api_key = os.getenv("GEMINI_API_KEY")
+        if api_key and response_text:
+            try:
+                from google import genai
+                client = genai.Client(api_key=api_key)
+                prompt = f"""Extract 0 to 2 concise cross-session memories from this interaction.
+User message: {query[:300]}
+Assistant summary: {response_text[:500]}
+
+Only extract:
+- "preference": if the user stated a formatting/role/style preference
+- "takeaway": 1 concise factual takeaway worth remembering for future sessions
+
+Reply ONLY in valid JSON list of objects: [{{"type": "preference"|"takeaway", "content": "..."}}]"""
+                res = client.models.generate_content(model="gemini-3.5-flash-lite", contents=prompt)
+                raw = res.text.strip().removeprefix("```json").removeprefix("```").removesuffix("```").strip()
+                items = json.loads(raw)
+                if isinstance(items, list):
+                    for item in items[:2]:
+                        if isinstance(item, dict) and item.get("content"):
+                            saved_items.append(self.save_semantic_memory(
+                                user_id=user_id,
+                                content=item["content"],
+                                memory_type=item.get("type", "takeaway"),
+                            ))
+            except Exception:
+                pass
+
+        return saved_items
 
     def close(self):
         pass
