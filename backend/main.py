@@ -10,6 +10,7 @@ from pydantic import BaseModel
 from dotenv import load_dotenv
 
 from backend.src.agents import build_research_graph
+from backend.src.mcp_client import mcp_host
 from backend.src.memory import LongTermMemory
 from backend.src.evaluation import LLMJudge
 from backend.src.observability import ObservabilityTracker
@@ -46,6 +47,12 @@ async def get_user_memory(user_id: str):
         "summary": summary
     }
 
+
+@app.get("/api/mcp/status")
+async def get_mcp_status():
+    loop = asyncio.get_event_loop()
+    return await loop.run_in_executor(None, mcp_host.get_status)
+
 @app.post("/api/research/stream")
 async def stream_research(request: ResearchRequest):
     async def event_generator() -> AsyncGenerator[str, None]:
@@ -80,9 +87,10 @@ async def stream_research(request: ResearchRequest):
         threading.Thread(target=run_graph_stream, daemon=True).start()
 
         node_transitions = {
-            "supervisor": ("planner", "📋 Planner Agent: Formulating research hypothesis & plan..."),
-            "planner": ("researcher", "🔍 Researcher Agent: Querying Qdrant Cloud (3072-dim) + BM25 RRF..."),
-            "researcher": ("analyst", "✍️ Analyst Agent: Synthesizing economic analysis with official citations..."),
+            "supervisor": ("planner", "📚 Fixed Workflow: Retrieving economic indicators & official reports..."),
+            "initial_research": ("planner", "🔎 Evidence Checker: Auditing sufficiency of initial data..."),
+            "evidence_checker": ("researcher", "🤖 Research Agent: Evaluating gaps & selecting tools..."),
+            "research_agent": ("analyst", "✍️ Analyst Agent: Synthesizing economic analysis with official citations..."),
             "analyst": ("critic", "🛡️ Critic Agent: Auditing citations against official survey chunks..."),
             "critic": ("critic", "✅ Reflection complete. Formatting briefing...")
         }
@@ -98,8 +106,8 @@ async def stream_research(request: ResearchRequest):
             for node_name, state_update in step_dict.items():
                 final_state.update(state_update)
 
-                # If researcher just finished, stream evidence chunks immediately to populate right sidebar!
-                if node_name == "researcher" and "retrieved_chunks" in state_update:
+                # Stream evidence chunks immediately whenever initial_research or research_agent completes
+                if node_name in ("initial_research", "research_agent") and "retrieved_chunks" in state_update:
                     chunks = state_update["retrieved_chunks"]
                     yield json.dumps({
                         "type": "evidence",
@@ -114,7 +122,11 @@ async def stream_research(request: ResearchRequest):
                         ]
                     })
 
-                next_node, msg = node_transitions.get(node_name, (node_name, f"{node_name} completed."))
+                if node_name == "evidence_checker" and not state_update.get("missing_information"):
+                    next_node, msg = ("analyst", "✍️ Analyst Agent: Evidence sufficient — synthesizing briefing...")
+                else:
+                    next_node, msg = node_transitions.get(node_name, (node_name, f"{node_name} completed."))
+
                 yield json.dumps({
                     "type": "status",
                     "node": next_node,
@@ -145,7 +157,16 @@ async def stream_research(request: ResearchRequest):
             "report": final_report,
             "is_greeting": False,
             "critique": final_state.get("critique", ""),
-            "telemetry": metrics
+            "telemetry": metrics,
+            "agent_telemetry": {
+                "iteration_count": final_state.get("iteration_count", 0),
+                "tools_used": [t.get("tool") for t in final_state.get("tool_history", [])],
+                "mcp_tools_used": [
+                    f"{t.get('mcp_server', 'mcp')}:{t.get('tool')}"
+                    for t in final_state.get("tool_history", [])
+                ],
+                "node_errors": final_state.get("node_errors", []),
+            }
         })
 
         # Real-time Evaluation

@@ -577,7 +577,7 @@
           <div class="space-y-1.5 text-[11px] font-mono text-slate-300 pt-1 border-t border-slate-800/70">
             <div class="flex justify-between">
               <span class="text-slate-500">Pipeline:</span>
-              <span class="text-slate-200">Router ➔ Planner ➔ Analyst</span>
+              <span class="text-slate-200">Hybrid Workflow + MCP Subgraph</span>
             </div>
             <div class="flex justify-between">
               <span class="text-slate-500">Self-Critique:</span>
@@ -590,6 +590,22 @@
           </div>
         </div>
 
+      </div>
+
+      <!-- Enterprise MCP Mesh Bar -->
+      <div class="bg-[#121929] border border-slate-800/90 rounded-xl p-4 space-y-2">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <i class="fa-solid fa-plug-circle-check text-emerald-400 text-xs"></i>
+            <h4 class="text-xs font-bold text-white font-mono">Enterprise MCP Mesh (stdio JSON-RPC)</h4>
+          </div>
+          <span id="mcpMeshBadge" class="text-[11px] font-mono text-emerald-400 bg-emerald-950/40 px-2 py-0.5 rounded border border-emerald-500/20">3 Servers &bull; 6 Tools</span>
+        </div>
+        <div id="mcpServerList" class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[10px] font-mono text-slate-300 pt-1">
+          <div class="bg-slate-900/70 px-2.5 py-1.5 rounded border border-slate-800">economic-knowledge-mcp</div>
+          <div class="bg-slate-900/70 px-2.5 py-1.5 rounded border border-slate-800">quant-analytics-mcp</div>
+          <div class="bg-slate-900/70 px-2.5 py-1.5 rounded border border-slate-800">memory-audit-mcp</div>
+        </div>
       </div>
 
       <!-- Modal Bottom Actions -->
@@ -629,8 +645,30 @@
       document.getElementById("queryInput").value = text;
     }
 
-    function toggleSystemModal() {
-      document.getElementById("systemModal").classList.toggle("hidden");
+    async function toggleSystemModal() {
+      const modal = document.getElementById("systemModal");
+      modal.classList.toggle("hidden");
+      if (!modal.classList.contains("hidden")) {
+        try {
+          const res = await fetch("/api/mcp/status");
+          if (res.ok) {
+            const mcp = await res.json();
+            const badge = document.getElementById("mcpMeshBadge");
+            const list = document.getElementById("mcpServerList");
+            if (badge) badge.innerText = `${mcp.total_servers} Servers • ${mcp.total_tools} Tools`;
+            if (list && mcp.servers) {
+              list.innerHTML = Object.entries(mcp.servers).map(([name, info]) => `
+                <div class="bg-slate-900/70 px-2.5 py-1.5 rounded border border-emerald-500/20 flex flex-col gap-0.5">
+                  <span class="text-emerald-400 font-semibold">${name}</span>
+                  <span class="text-[9px] text-slate-400">${(info.tools || []).join(", ")}</span>
+                </div>
+              `).join("");
+            }
+          }
+        } catch (e) {
+          console.warn("MCP status fetch error", e);
+        }
+      }
     }
 
     function showCitationModal(source, page, snippet) {
