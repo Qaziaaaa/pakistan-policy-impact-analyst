@@ -2,7 +2,7 @@ import os
 import json
 import asyncio
 import uuid
-from typing import AsyncGenerator
+from typing import AsyncGenerator, Optional
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, FileResponse
@@ -41,6 +41,12 @@ tracker = ObservabilityTracker()
 class ResearchRequest(BaseModel):
     user_id: str = "analyst_qazi_01"
     query: str
+    session_id: Optional[str] = None
+
+
+class SessionCreateRequest(BaseModel):
+    user_id: str = "analyst_qazi_01"
+    title: str = "New Research"
 
 @app.get("/api/memory/{user_id}")
 async def get_user_memory(user_id: str):
@@ -104,17 +110,56 @@ async def get_human_reviews(user_id: str):
 async def compact_history(req: CompactRequest):
     return memory.compact_conversation_history(req.messages, max_messages=req.max_messages)
 
+
+@app.get("/api/sessions/{user_id}")
+async def list_sessions(user_id: str):
+    return {"user_id": user_id, "sessions": memory.list_chat_sessions(user_id)}
+
+
+@app.post("/api/sessions")
+async def create_session(req: SessionCreateRequest):
+    return memory.create_chat_session(user_id=req.user_id, title=req.title)
+
+
+@app.get("/api/sessions/{session_id}/messages")
+async def get_session_messages(session_id: str):
+    return {"session_id": session_id, "messages": memory.get_chat_messages(session_id)}
+
+
+@app.delete("/api/sessions/{session_id}")
+async def delete_session(session_id: str):
+    deleted = memory.delete_chat_session(session_id)
+    return {"session_id": session_id, "deleted": deleted}
+
 @app.post("/api/research/stream")
 async def stream_research(request: ResearchRequest):
     async def event_generator() -> AsyncGenerator[str, None]:
         tracker.reset()
+        session_id = request.session_id
+        if not session_id:
+            created = memory.create_chat_session(
+                user_id=request.user_id, title=request.query.strip()[:80] or "New Research"
+            )
+            session_id = created["session_id"]
+
+        # Persist user message in PostgreSQL chat history
+        memory.add_chat_message(session_id=session_id, role="user", content=request.query, user_id=request.user_id)
+
+        # Load and compact prior session messages for multi-turn context
+        prior_msgs = memory.get_chat_messages(session_id=session_id)
+        compacted = memory.compact_conversation_history(prior_msgs[:-1], max_messages=4)
+        session_context = compacted.get("summary") or "\n".join(
+            f"[{m['role']}]: {m['content'][:160]}" for m in compacted.get("recent_messages", [])
+        )
+
         test_input = {
             "user_id": request.user_id,
             "query": request.query,
             "research_question": request.query,
+            "user_context": session_context,
             "retry_count": 0
         }
-        config = {"configurable": {"thread_id": f"session_{request.user_id}_{uuid.uuid4().hex[:8]}"}}
+        config = {"configurable": {"thread_id": f"{session_id}_{uuid.uuid4().hex[:6]}"}}
 
         # Initial Status: Router evaluating intent
         yield json.dumps({
@@ -196,10 +241,15 @@ async def stream_research(request: ResearchRequest):
         tracker.end_step("supervisor", input_text=request.query, output_text=final_report)
         metrics = tracker.get_metrics()
 
+        # Persist assistant response in PostgreSQL chat history
+        if final_report:
+            memory.add_chat_message(session_id=session_id, role="assistant", content=final_report, user_id=request.user_id)
+
         # If it was a greeting or off-topic query, skip RAG evaluation and evidence rendering
         if is_non_research:
             yield json.dumps({
                 "type": "final",
+                "session_id": session_id,
                 "report": final_report,
                 "is_greeting": True,
                 "telemetry": metrics
@@ -209,6 +259,7 @@ async def stream_research(request: ResearchRequest):
         # Final Report with Telemetry
         yield json.dumps({
             "type": "final",
+            "session_id": session_id,
             "report": final_report,
             "is_greeting": False,
             "critique": final_state.get("critique", ""),
