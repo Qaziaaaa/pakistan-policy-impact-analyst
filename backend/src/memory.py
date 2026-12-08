@@ -43,6 +43,19 @@ class ResearchFinding(Base):
 
     user = relationship("UserProfile", back_populates="findings")
 
+
+class HumanReview(Base):
+    """Stores human-in-the-loop review decisions for high-stakes policy findings."""
+    __tablename__ = "human_reviews"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(String(100), nullable=False)
+    topic = Column(String(200), nullable=False)
+    status = Column(String(40), nullable=False)  # "approved", "rejected", "needs_revision"
+    reviewer_notes = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+
 # Create tables
 Base.metadata.create_all(bind=engine)
 
@@ -117,6 +130,113 @@ class LongTermMemory:
                 return summary.strip()
         except Exception as e:
             return "User Role: Economic Analyst\nPreferences: Pakistan Macroeconomics"
+
+    def search_previous_research(self, user_id: str, keyword: str, limit: int = 5) -> list[dict]:
+        """Searches persistent PostgreSQL research_findings by keyword."""
+        try:
+            with self._get_session() as db:
+                q = db.query(ResearchFinding).filter(ResearchFinding.user_id == user_id)
+                if keyword and keyword.strip():
+                    kw = f"%{keyword.strip()}%"
+                    q = q.filter(
+                        (ResearchFinding.topic.ilike(kw)) | (ResearchFinding.finding.ilike(kw))
+                    )
+                rows = q.order_by(ResearchFinding.created_at.desc()).limit(limit).all()
+                return [
+                    {
+                        "id": r.id,
+                        "topic": r.topic,
+                        "finding": r.finding,
+                        "citation": r.citation,
+                        "created_at": r.created_at.isoformat() if r.created_at else None,
+                    }
+                    for r in rows
+                ]
+        except Exception:
+            return []
+
+    def submit_human_review(
+        self, user_id: str, topic: str, status: str, reviewer_notes: str = ""
+    ) -> dict:
+        """Persists a human review decision in PostgreSQL."""
+        with self._get_session() as db:
+            review = HumanReview(
+                user_id=user_id,
+                topic=topic[:200],
+                status=status,
+                reviewer_notes=reviewer_notes,
+            )
+            db.add(review)
+            db.commit()
+            db.refresh(review)
+            return {
+                "id": review.id,
+                "user_id": review.user_id,
+                "topic": review.topic,
+                "status": review.status,
+                "reviewer_notes": review.reviewer_notes,
+            }
+
+    def list_human_reviews(self, user_id: str, limit: int = 10) -> list[dict]:
+        try:
+            with self._get_session() as db:
+                rows = (
+                    db.query(HumanReview)
+                    .filter(HumanReview.user_id == user_id)
+                    .order_by(HumanReview.created_at.desc())
+                    .limit(limit)
+                    .all()
+                )
+                return [
+                    {
+                        "id": r.id,
+                        "topic": r.topic,
+                        "status": r.status,
+                        "reviewer_notes": r.reviewer_notes,
+                        "created_at": r.created_at.isoformat() if r.created_at else None,
+                    }
+                    for r in rows
+                ]
+        except Exception:
+            return []
+
+    @staticmethod
+    def compact_conversation_history(
+        messages: list[dict], max_messages: int = 6, max_chars: int = 2400
+    ) -> dict:
+        """
+        Compacts lengthy multi-turn conversation histories into a bounded summary
+        + recent window so agent context never overflows.
+        """
+        if not messages:
+            return {"compacted": False, "summary": "", "recent_messages": [], "original_count": 0}
+
+        total_chars = sum(len(str(m.get("content", ""))) for m in messages)
+        if len(messages) <= max_messages and total_chars <= max_chars:
+            return {
+                "compacted": False,
+                "summary": "",
+                "recent_messages": messages,
+                "original_count": len(messages),
+            }
+
+        older = messages[:-max_messages] if len(messages) > max_messages else messages[:-2]
+        recent = messages[len(older):]
+        key_points = []
+        for m in older:
+            role = m.get("role", "user")
+            content = str(m.get("content", "")).strip().replace("\n", " ")
+            if content:
+                key_points.append(f"[{role}]: {content[:140]}")
+
+        compacted_summary = "Compacted Conversation Memory:\n" + "\n".join(key_points[-8:])
+        return {
+            "compacted": True,
+            "summary": compacted_summary[:max_chars],
+            "recent_messages": recent,
+            "original_count": len(messages),
+            "retained_count": len(recent),
+        }
 
     def close(self):
         pass
