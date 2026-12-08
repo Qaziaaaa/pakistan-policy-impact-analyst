@@ -56,6 +56,32 @@ class HumanReview(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
 
 
+class ChatSession(Base):
+    """Persistent chat session metadata (ChatGPT-style conversation threads)."""
+    __tablename__ = "chat_sessions"
+
+    session_id = Column(String(100), primary_key=True)
+    user_id = Column(String(100), nullable=False, index=True)
+    title = Column(String(200), nullable=False, default="New Research")
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    messages = relationship("ChatMessage", back_populates="session", cascade="all, delete-orphan")
+
+
+class ChatMessage(Base):
+    """Persistent user and assistant messages within a chat session."""
+    __tablename__ = "chat_messages"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    session_id = Column(String(100), ForeignKey("chat_sessions.session_id"), nullable=False, index=True)
+    role = Column(String(20), nullable=False)  # "user" or "assistant"
+    content = Column(Text, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    session = relationship("ChatSession", back_populates="messages")
+
+
 # Create tables
 Base.metadata.create_all(bind=engine)
 
@@ -237,6 +263,103 @@ class LongTermMemory:
             "original_count": len(messages),
             "retained_count": len(recent),
         }
+
+    def create_chat_session(self, user_id: str, title: str = "New Research", session_id: str = None) -> dict:
+        import uuid
+        sid = session_id or f"chat_{uuid.uuid4().hex[:12]}"
+        with self._get_session() as db:
+            sess = ChatSession(session_id=sid, user_id=user_id, title=(title or "New Research")[:180])
+            db.add(sess)
+            db.commit()
+            db.refresh(sess)
+            return {
+                "session_id": sess.session_id,
+                "user_id": sess.user_id,
+                "title": sess.title,
+                "created_at": sess.created_at.isoformat() if sess.created_at else None,
+            }
+
+    def list_chat_sessions(self, user_id: str, limit: int = 25) -> list[dict]:
+        try:
+            with self._get_session() as db:
+                rows = (
+                    db.query(ChatSession)
+                    .filter(ChatSession.user_id == user_id)
+                    .order_by(ChatSession.updated_at.desc())
+                    .limit(limit)
+                    .all()
+                )
+                return [
+                    {
+                        "session_id": r.session_id,
+                        "user_id": r.user_id,
+                        "title": r.title,
+                        "updated_at": r.updated_at.isoformat() if r.updated_at else None,
+                    }
+                    for r in rows
+                ]
+        except Exception:
+            return []
+
+    def add_chat_message(self, session_id: str, role: str, content: str, user_id: str = "analyst_qazi_01") -> dict:
+        with self._get_session() as db:
+            sess = db.query(ChatSession).filter(ChatSession.session_id == session_id).first()
+            if not sess:
+                title = content.strip()[:80] if role == "user" else "Research Session"
+                sess = ChatSession(session_id=session_id, user_id=user_id, title=title)
+                db.add(sess)
+                db.flush()
+            else:
+                sess.updated_at = datetime.utcnow()
+                if sess.title == "New Research" and role == "user" and content.strip():
+                    sess.title = content.strip()[:80]
+
+            msg = ChatMessage(session_id=session_id, role=role, content=content)
+            db.add(msg)
+            db.commit()
+            db.refresh(msg)
+            return {
+                "id": msg.id,
+                "session_id": msg.session_id,
+                "role": msg.role,
+                "content": msg.content,
+                "created_at": msg.created_at.isoformat() if msg.created_at else None,
+            }
+
+    def get_chat_messages(self, session_id: str, limit: int = 50) -> list[dict]:
+        try:
+            with self._get_session() as db:
+                rows = (
+                    db.query(ChatMessage)
+                    .filter(ChatMessage.session_id == session_id)
+                    .order_by(ChatMessage.created_at.asc(), ChatMessage.id.asc())
+                    .limit(limit)
+                    .all()
+                )
+                return [
+                    {
+                        "id": r.id,
+                        "session_id": r.session_id,
+                        "role": r.role,
+                        "content": r.content,
+                        "created_at": r.created_at.isoformat() if r.created_at else None,
+                    }
+                    for r in rows
+                ]
+        except Exception:
+            return []
+
+    def delete_chat_session(self, session_id: str) -> bool:
+        try:
+            with self._get_session() as db:
+                sess = db.query(ChatSession).filter(ChatSession.session_id == session_id).first()
+                if not sess:
+                    return False
+                db.delete(sess)
+                db.commit()
+                return True
+        except Exception:
+            return False
 
     def close(self):
         pass
