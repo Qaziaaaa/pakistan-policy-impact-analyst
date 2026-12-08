@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pakistan Policy Impact Analyst — Macroeconomic Intelligence</title>
+  <title>Pakistan Economy Assistant — Official Policy & Data Guide</title>
   <link rel="icon" type="image/png" href="logo.png" />
   <link rel="apple-touch-icon" href="logo.png" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -17,304 +17,303 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       -webkit-font-smoothing: antialiased;
     }
-    /* Smooth Keyframe Animations */
-    @keyframes fadeInUp {
-      from {
-        opacity: 0;
-        transform: translateY(18px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-    @keyframes pulseSoft {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.4; }
-    }
-    .animate-fade-in-up {
-      animation: fadeInUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
-    /* Scroll-triggered reveal styling for graph */
+
+    /* Smooth scroll-triggered reveal for the chart */
     #chartSection {
       opacity: 0;
-      transform: translateY(35px);
-      transition: opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1), transform 0.85s cubic-bezier(0.16, 1, 0.3, 1);
+      transform: translateY(28px);
+      transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
       will-change: opacity, transform;
     }
     #chartSection.revealed {
       opacity: 1;
       transform: translateY(0);
     }
-    /* Slow, smooth focus movement transition between agents - strictly color/light, NO box size change */
+
+    /* Calm color-only transition for progress steps (fixed box dimensions, zero resizing) */
     .step-pill {
       transition: background-color 0.6s ease, border-color 0.6s ease, color 0.6s ease, opacity 0.6s ease;
       display: inline-block;
       box-sizing: border-box;
     }
-    /* Editorial clean prose */
-    .prose-editorial p {
-      color: #cbd5e1;
-      font-size: 1.02rem;
-      line-height: 1.8;
-      margin-bottom: 1.25rem;
+
+    /* Highly readable, accessible prose for everyday users */
+    .prose-friendly p {
+      color: #e2e8f0;
+      font-size: 1.05rem;
+      line-height: 1.85;
+      margin-bottom: 1.15rem;
     }
-    .prose-editorial strong {
+    .prose-friendly strong {
       color: #ffffff;
       font-weight: 600;
     }
-    .prose-editorial h1, .prose-editorial h2, .prose-editorial h3, .prose-editorial h4 {
+    .prose-friendly h1, .prose-friendly h2, .prose-friendly h3, .prose-friendly h4 {
       color: #ffffff;
       font-weight: 700;
-      letter-spacing: -0.02em;
-      margin-top: 1.5rem;
-      margin-bottom: 0.75rem;
+      letter-spacing: -0.015em;
+      margin-top: 1.6rem;
+      margin-bottom: 0.7rem;
+      font-size: 1.15rem;
     }
-    .prose-editorial ul {
+    .prose-friendly ul {
       list-style-type: disc;
-      padding-left: 1.25rem;
+      padding-left: 1.35rem;
       margin-bottom: 1.25rem;
       color: #cbd5e1;
     }
-    .prose-editorial li {
-      margin-bottom: 0.5rem;
-      line-height: 1.7;
+    .prose-friendly li {
+      margin-bottom: 0.55rem;
+      line-height: 1.75;
+      font-size: 1.02rem;
     }
-    /* Academic / Perplexity-style inline citation tag */
+
+    /* Friendly clickable "Official Proof" badge */
     .citation-tag {
       display: inline-flex;
       align-items: center;
-      gap: 3px;
+      gap: 4px;
       font-size: 0.75rem;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       color: #38bdf8;
-      background: rgba(56, 189, 248, 0.08);
-      border: 1px solid rgba(56, 189, 248, 0.22);
-      padding: 1px 7px;
-      border-radius: 5px;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      padding: 2px 8px;
+      border-radius: 9999px;
       margin-left: 4px;
       cursor: pointer;
       vertical-align: middle;
-      transition: all 0.15s ease;
+      transition: background-color 0.15s ease, color 0.15s ease;
     }
     .citation-tag:hover {
-      background: rgba(56, 189, 248, 0.2);
-      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.24);
       color: #ffffff;
-      transform: translateY(-1px);
-    }
-    /* Clean section divider */
-    .section-divider {
-      border: 0;
-      height: 1px;
-      background: linear-gradient(to right, rgba(51, 65, 85, 0.8), rgba(51, 65, 85, 0.2));
-      margin: 2rem 0 1.5rem 0;
     }
   </style>
 </head>
 <body class="min-h-screen flex flex-col justify-between">
 
-  <!-- Top Navigation Header -->
-  <header class="border-b border-slate-800/80 bg-[#0d1322]/90 backdrop-blur-md sticky top-0 z-40 px-6 py-3 flex items-center justify-between">
+  <!-- Clean, Uncluttered Top Bar -->
+  <header class="border-b border-slate-800/80 bg-[#0d1322]/95 backdrop-blur-md sticky top-0 z-40 px-6 py-3.5 flex items-center justify-between">
     <div class="flex items-center gap-3.5">
-      <!-- Sovereign Macroeconomic Intelligence Seal (Designer Logo) -->
-      <div class="relative shrink-0 flex items-center justify-center">
-        <img 
-          src="logo.png" 
-          alt="Pakistan Policy Impact Analyst Emblem" 
-          class="h-12 w-12 rounded-full object-cover shadow-lg shadow-emerald-950/80 ring-1 ring-emerald-500/40 hover:scale-105 transition-transform"
-        />
-      </div>
-
-      <!-- Institutional Title & Hierarchy -->
+      <img
+        src="logo.png"
+        alt="Pakistan Economy Assistant Logo"
+        class="h-11 w-11 rounded-full object-cover shadow-md ring-1 ring-emerald-500/40 shrink-0"
+      />
       <div>
-        <h1 class="text-sm font-bold text-white tracking-tight uppercase flex items-center gap-2">
-          <span>Pakistan Policy Impact Analyst</span>
+        <h1 class="text-base font-bold text-white tracking-tight">
+          Pakistan Economy Assistant
         </h1>
-        <p class="text-[11px] font-mono text-emerald-400/90 tracking-wide flex items-center gap-1.5">
-          <span>Macroeconomic Research & Policy Intelligence</span>
-          <span class="text-slate-600">&bull;</span>
-          <span class="text-slate-400">MoF & SBP Grounded</span>
+        <p class="text-xs text-slate-400">
+          Simple, verified answers from official government reports
         </p>
       </div>
     </div>
 
-    <!-- Right Header Controls -->
-    <div class="flex items-center gap-3">
-      <!-- Live Status Pill -->
-      <div class="hidden sm:flex items-center gap-2 text-xs font-mono text-slate-300 bg-slate-900/80 px-3 py-1.5 rounded-lg border border-slate-800 shadow-sm">
-        <span class="relative flex h-2 w-2">
-          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-          <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-        </span>
-        <span>Hybrid RRF &bull; Neon Postgres</span>
-      </div>
-
-      <!-- System Infrastructure Modal Button -->
-      <button onclick="toggleSystemModal()" class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 text-slate-300 hover:text-white text-xs transition-colors shadow-sm cursor-pointer">
-        <i class="fa-solid fa-server text-emerald-400 text-xs"></i>
-        <span>System Infrastructure</span>
-        <i class="fa-solid fa-chevron-right text-[9px] text-slate-500"></i>
+    <div class="flex items-center gap-2.5">
+      <button
+        onclick="toggleSystemModal()"
+        class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700/80 text-slate-200 text-xs font-medium transition-colors cursor-pointer"
+      >
+        <i class="fa-solid fa-circle-info text-emerald-400"></i>
+        <span>System & Sources</span>
       </button>
     </div>
   </header>
 
-  <!-- Main 2-Column Executive Workspace -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-6 py-8 grid grid-cols-12 gap-8 items-start">
+  <!-- Main Workspace -->
+  <main class="max-w-6xl w-full mx-auto px-5 sm:px-6 py-8 grid grid-cols-12 gap-7 items-start flex-grow">
 
-    <!-- ======================================================== -->
-    <!-- LEFT COLUMN (70%): Clean Executive Research Document     -->
-    <!-- ======================================================== -->
+    <!-- LEFT COLUMN (68%): Question Input + Clear Answer -->
     <div class="col-span-12 lg:col-span-8 flex flex-col gap-6">
 
-      <!-- Active Question Header & Search Box -->
-      <div class="bg-[#111726]/60 border border-slate-800/90 rounded-2xl p-5 shadow-lg space-y-3">
-        <div class="flex items-center justify-between">
-          <label class="text-xs font-mono uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
-            <i class="fa-solid fa-magnifying-glass text-[10px]"></i>
-            <span>Policy Research Query</span>
-          </label>
-          <span class="text-[10px] text-slate-500 font-mono">5-Agent LangGraph Orchestration</span>
+      <!-- Ask Anything Card -->
+      <section class="bg-[#111726] border border-slate-800 rounded-2xl p-6 shadow-lg space-y-4">
+        <div>
+          <h2 class="text-lg font-semibold text-white">Ask a question about Pakistan's economy</h2>
+          <p class="text-xs text-slate-400 mt-1">
+            Write in plain English — no technical words needed. Press Enter or click <strong>Get Answer</strong>.
+          </p>
         </div>
 
         <div class="relative">
-          <textarea 
-            id="queryInput" 
-            rows="2" 
-            class="w-full bg-[#0b0f19] border border-slate-700/80 rounded-xl p-3.5 pr-32 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition-colors resize-none shadow-inner"
-            placeholder="Ask an economic policy question (e.g. What was Pakistan's inflation rate in 2024?)"
+          <textarea
+            id="queryInput"
+            rows="2"
+            class="w-full bg-[#0b0f19] border border-slate-700 rounded-xl p-4 pr-36 text-base text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 transition-colors resize-none"
+            placeholder="Example: Why did prices go up in 2023 and come down in 2024?"
           ></textarea>
 
-          <button 
-            id="runBtn" 
-            onclick="runResearch()" 
-            class="absolute right-3 bottom-3.5 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs flex items-center gap-2 transition-all shadow-md shadow-emerald-600/30 cursor-pointer"
+          <button
+            id="runBtn"
+            onclick="runResearch()"
+            class="absolute right-3 bottom-3 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm flex items-center gap-2 transition-colors shadow-md shadow-emerald-600/25 cursor-pointer"
           >
-            <i class="fa-solid fa-sparkles text-xs"></i>
-            <span>Research</span>
+            <i class="fa-solid fa-magnifying-glass text-xs"></i>
+            <span>Get Answer</span>
           </button>
         </div>
+      </section>
 
-        <!-- Prompt Quick-Select Suggestions -->
-        <div class="flex flex-wrap items-center gap-2 text-xs text-slate-400 pt-1">
-          <span class="text-slate-500 text-[11px] font-mono">Suggested:</span>
-          <button onclick="setQuery('what was pakistan inflation rate in 2024')" class="hover:text-emerald-400 transition-colors bg-slate-900/60 hover:bg-slate-800 px-2.5 py-1 rounded-md border border-slate-800 text-[11px]">Inflation Rate 2024</button>
-          <button onclick="setQuery('How did Pakistan\'s GDP growth and agriculture perform in FY 2024?')" class="hover:text-emerald-400 transition-colors bg-slate-900/60 hover:bg-slate-800 px-2.5 py-1 rounded-md border border-slate-800 text-[11px]">GDP & Agriculture Growth</button>
-          <button onclick="setQuery('What was the SBP monetary policy rate stance and broad money growth in FY24?')" class="hover:text-emerald-400 transition-colors bg-slate-900/60 hover:bg-slate-800 px-2.5 py-1 rounded-md border border-slate-800 text-[11px]">SBP Policy Rate & Credit</button>
-        </div>
-      </div>
-
-      <!-- Agent Step-by-Step Streaming Progress Banner -->
-      <div id="statusCard" class="p-4 rounded-xl bg-[#111726] border border-slate-800/80 flex items-center justify-between text-xs font-mono shadow-md transition-colors duration-500">
+      <!-- Simple, Calm Progress Bar (Plain-English Steps, Fixed Size) -->
+      <div id="statusCard" class="hidden p-4 rounded-2xl bg-[#111726] border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-md transition-colors duration-500">
         <div class="flex items-center gap-3">
-          <i id="statusIcon" class="fa-solid fa-circle-notch text-emerald-400 text-sm shrink-0"></i>
-          <span id="statusText" class="text-slate-300">Multi-Agent Swarm Ready &bull; Autonomous Economic Research</span>
+          <i id="statusIcon" class="fa-solid fa-circle-notch fa-spin text-emerald-400 text-base shrink-0"></i>
+          <span id="statusText" class="text-slate-200 font-medium">Reading your question...</span>
         </div>
-        <div class="flex items-center gap-1.5 text-[10px] text-slate-400">
-          <span id="stepRouter" class="step-pill px-2.5 py-0.5 rounded bg-slate-900/80 text-slate-500 border border-slate-800 opacity-60">Router</span> &rarr;
-          <span id="stepPlanner" class="step-pill px-2.5 py-0.5 rounded bg-slate-900/80 text-slate-500 border border-slate-800 opacity-60">Planner</span> &rarr;
-          <span id="stepResearcher" class="step-pill px-2.5 py-0.5 rounded bg-slate-900/80 text-slate-500 border border-slate-800 opacity-60">Researcher</span> &rarr;
-          <span id="stepAnalyst" class="step-pill px-2.5 py-0.5 rounded bg-slate-900/80 text-slate-500 border border-slate-800 opacity-60">Analyst</span> &rarr;
-          <span id="stepCritic" class="step-pill px-2.5 py-0.5 rounded bg-slate-900/80 text-slate-500 border border-slate-800 opacity-60">Critic</span>
+        <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-400">
+          <span id="stepRouter" class="step-pill px-2.5 py-1 rounded-lg bg-slate-900 text-slate-500 border border-slate-800 opacity-70">Understand</span>
+          <span class="text-slate-600">&rarr;</span>
+          <span id="stepResearcher" class="step-pill px-2.5 py-1 rounded-lg bg-slate-900 text-slate-500 border border-slate-800 opacity-70">Search Reports</span>
+          <span class="text-slate-600">&rarr;</span>
+          <span id="stepAnalyst" class="step-pill px-2.5 py-1 rounded-lg bg-slate-900 text-slate-500 border border-slate-800 opacity-70">Check Facts</span>
+          <span class="text-slate-600">&rarr;</span>
+          <span id="stepCritic" class="step-pill px-2.5 py-1 rounded-lg bg-slate-900 text-slate-500 border border-slate-800 opacity-70">Write Answer</span>
         </div>
       </div>
 
-      <!-- Initial Clean Welcome State (Shown until first query is entered) -->
-      <div id="welcomePlaceholder" class="p-10 rounded-2xl bg-[#111726]/40 border border-slate-800/80 text-center space-y-4">
-        <div class="relative shrink-0 flex items-center justify-center">
-          <img 
-            src="logo.png" 
-            alt="Pakistan Policy Impact Analyst Emblem" 
-            class="h-16 w-16 rounded-full object-cover shadow-xl shadow-emerald-950/80 ring-2 ring-emerald-500/40 mx-auto"
+      <!-- Welcoming Start Screen (Shown before first question) -->
+      <section id="welcomePlaceholder" class="bg-[#111726]/60 border border-slate-800/90 rounded-2xl p-7 space-y-6">
+        <div class="flex items-center gap-4">
+          <img
+            src="logo.png"
+            alt="Pakistan Economy Assistant"
+            class="h-14 w-14 rounded-full object-cover ring-2 ring-emerald-500/30 shrink-0"
           />
-        </div>
-        <div class="max-w-md mx-auto space-y-2">
-          <h3 class="text-base font-semibold text-white">Policy Impact Intelligence Terminal</h3>
-          <p class="text-xs text-slate-400 leading-relaxed">
-            Select one of the suggested prompts above or enter an economic policy question to initiate multi-agent research across official Pakistan Economic Survey (2023–24) & SBP publications.
-          </p>
-        </div>
-      </div>
-
-      <!-- Active Research Question Title Display (Hidden until first query) -->
-      <div id="reportHeader" class="hidden">
-        <div class="flex items-center gap-2 text-[11px] font-mono text-emerald-400 uppercase tracking-wider mb-2">
-          <img src="logo.png" alt="Emblem" class="h-4 w-4 rounded-full object-cover ring-1 ring-emerald-500/40 shrink-0 inline-block" />
-          <span id="reportMetaBadge">Verified Grounded Synthesis &bull; Pakistan Economic Survey (2023–24)</span>
-        </div>
-        <h2 id="activeQuestionHeading" class="text-2xl lg:text-3xl font-bold text-white tracking-tight"></h2>
-      </div>
-
-      <!-- Executive Editorial Document Container (Hidden until first query) -->
-      <article id="reportContainer" class="hidden prose-editorial bg-[#111726]/60 border border-slate-800/80 rounded-2xl p-8 shadow-xl transition-opacity duration-500">
-
-        <!-- Executive Milestone Timeline Strip (Only shown when relevant) -->
-        <div id="timelineStrip" class="hidden mb-6 py-4 px-5 rounded-xl bg-[#0d1322] border border-slate-800 shadow-inner">
-          <div class="text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-3 flex items-center justify-between">
-            <span class="flex items-center gap-1.5 text-slate-300">
-              <i class="fa-solid fa-arrow-trend-down text-emerald-400"></i>
-              <span>Disinflation Trajectory &bull; Headline CPI</span>
-            </span>
-            <span class="text-[10px] text-slate-400">Source: PES 2023–24</span>
-          </div>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 relative">
-            <!-- Milestone 1 -->
-            <div class="space-y-0.5">
-              <span class="text-[11px] font-mono text-slate-400 block">May 2023</span>
-              <span class="text-lg font-bold text-rose-400 block tracking-tight">38.0%</span>
-              <span class="text-[11px] text-slate-400 leading-tight block">Historic Peak</span>
-            </div>
-            <!-- Milestone 2 -->
-            <div class="space-y-0.5 sm:border-l sm:border-slate-800/80 sm:pl-4">
-              <span class="text-[11px] font-mono text-slate-400 block">Apr 2024</span>
-              <span class="text-lg font-bold text-amber-400 block tracking-tight">17.3%</span>
-              <span class="text-[11px] text-slate-400 leading-tight block">Coordinated Easing</span>
-            </div>
-            <!-- Milestone 3 -->
-            <div class="space-y-0.5 sm:border-l sm:border-slate-800/80 sm:pl-4">
-              <span class="text-[11px] font-mono text-slate-400 block">May 2024</span>
-              <span class="text-lg font-bold text-emerald-400 block tracking-tight">11.8%</span>
-              <span class="text-[11px] text-emerald-400/90 leading-tight block font-medium">30-Month Low</span>
-            </div>
-            <!-- Milestone 4 -->
-            <div class="space-y-0.5 sm:border-l sm:border-slate-800/80 sm:pl-4">
-              <span class="text-[11px] font-mono text-slate-400 block">Sep 2025</span>
-              <span class="text-lg font-bold text-sky-400 block tracking-tight">5.0–7.0%</span>
-              <span class="text-[11px] text-slate-400 leading-tight block">Target Band (MPC)</span>
-            </div>
+          <div>
+            <h3 class="text-lg font-bold text-white">Welcome! Pick a topic or ask your own question</h3>
+            <p class="text-sm text-slate-400 mt-0.5">
+              Every answer is checked directly against the Pakistan Economic Survey &amp; State Bank of Pakistan reports.
+            </p>
           </div>
         </div>
 
-        <!-- Rendered Report Content -->
+        <!-- 4 Friendly Plain-Language Starter Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <button
+            onclick="askSuggested('What was Pakistan\'s inflation rate in 2024 and why did prices change?')"
+            class="text-left p-4 rounded-xl bg-[#0e1422] hover:bg-slate-800/80 border border-slate-800 hover:border-emerald-500/40 transition-all group cursor-pointer"
+          >
+            <div class="flex items-center gap-2.5 mb-1.5">
+              <span class="h-7 w-7 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center text-xs">
+                <i class="fa-solid fa-basket-shopping"></i>
+              </span>
+              <span class="text-sm font-semibold text-white group-hover:text-emerald-300">Prices &amp; Inflation (2024)</span>
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              See why daily prices peaked at 38% and later cooled down to 11.8%.
+            </p>
+          </button>
+
+          <button
+            onclick="askSuggested('How did Pakistan\'s GDP growth and agriculture perform in FY 2024?')"
+            class="text-left p-4 rounded-xl bg-[#0e1422] hover:bg-slate-800/80 border border-slate-800 hover:border-emerald-500/40 transition-all group cursor-pointer"
+          >
+            <div class="flex items-center gap-2.5 mb-1.5">
+              <span class="h-7 w-7 rounded-lg bg-sky-500/10 text-sky-400 flex items-center justify-center text-xs">
+                <i class="fa-solid fa-seedling"></i>
+              </span>
+              <span class="text-sm font-semibold text-white group-hover:text-sky-300">Economy &amp; Farming Growth</span>
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              Learn how much Pakistan's overall economy and crops grew in 2024.
+            </p>
+          </button>
+
+          <button
+            onclick="askSuggested('What was the SBP monetary policy rate stance and broad money growth in FY24?')"
+            class="text-left p-4 rounded-xl bg-[#0e1422] hover:bg-slate-800/80 border border-slate-800 hover:border-emerald-500/40 transition-all group cursor-pointer"
+          >
+            <div class="flex items-center gap-2.5 mb-1.5">
+              <span class="h-7 w-7 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center text-xs">
+                <i class="fa-solid fa-landmark"></i>
+              </span>
+              <span class="text-sm font-semibold text-white group-hover:text-amber-300">Bank Interest Rates</span>
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              Understand why the State Bank kept interest rates at 22% to control prices.
+            </p>
+          </button>
+
+          <button
+            onclick="askSuggested('Analyze Pakistan\'s economic performance between 2020 and 2025. Compare inflation, GDP growth, unemployment, and government debt. Identify major policy changes and explain their possible economic effects.')"
+            class="text-left p-4 rounded-xl bg-[#0e1422] hover:bg-slate-800/80 border border-slate-800 hover:border-emerald-500/40 transition-all group cursor-pointer"
+          >
+            <div class="flex items-center gap-2.5 mb-1.5">
+              <span class="h-7 w-7 rounded-lg bg-purple-500/10 text-purple-400 flex items-center justify-center text-xs">
+                <i class="fa-solid fa-chart-line"></i>
+              </span>
+              <span class="text-sm font-semibold text-white group-hover:text-purple-300">5-Year Full Report (2020–2025)</span>
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              Compare prices, jobs, national debt, and growth across 5 years.
+            </p>
+          </button>
+        </div>
+      </section>
+
+      <!-- Question Title Above Answer -->
+      <div id="reportHeader" class="hidden space-y-2">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-300">
+          <img src="logo.png" alt="Logo" class="h-4 w-4 rounded-full object-cover" />
+          <span id="reportMetaBadge">Verified from Official Government Reports</span>
+        </div>
+        <h2 id="activeQuestionHeading" class="text-2xl font-bold text-white tracking-tight"></h2>
+      </div>
+
+      <!-- Main Readable Answer Card -->
+      <article id="reportContainer" class="hidden prose-friendly bg-[#111726]/80 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl transition-opacity duration-500">
+
+        <!-- Simple Key Numbers Strip (Shown for Price/Inflation Questions) -->
+        <div id="timelineStrip" class="hidden mb-6 p-5 rounded-xl bg-[#0d1322] border border-slate-800">
+          <div class="text-xs font-semibold text-slate-300 mb-3 flex items-center justify-between">
+            <span><i class="fa-solid fa-arrow-trend-down text-emerald-400 mr-1.5"></i>How Prices Changed (Key Milestones)</span>
+            <span class="text-[11px] text-slate-400 font-normal">Official Survey Data</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div>
+              <span class="text-xs text-slate-400 block">May 2023</span>
+              <span class="text-xl font-bold text-rose-400 block">38.0%</span>
+              <span class="text-xs text-slate-400">Highest Peak</span>
+            </div>
+            <div class="sm:border-l sm:border-slate-800 sm:pl-4">
+              <span class="text-xs text-slate-400 block">April 2024</span>
+              <span class="text-xl font-bold text-amber-400 block">17.3%</span>
+              <span class="text-xs text-slate-400">Slowing Down</span>
+            </div>
+            <div class="sm:border-l sm:border-slate-800 sm:pl-4">
+              <span class="text-xs text-slate-400 block">May 2024</span>
+              <span class="text-xl font-bold text-emerald-400 block">11.8%</span>
+              <span class="text-xs text-emerald-400">30-Month Low</span>
+            </div>
+            <div class="sm:border-l sm:border-slate-800 sm:pl-4">
+              <span class="text-xs text-slate-400 block">Sep 2025 Goal</span>
+              <span class="text-xl font-bold text-sky-400 block">5%–7%</span>
+              <span class="text-xs text-slate-400">Target Range</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Formatted Answer -->
         <div id="reportMarkdown" class="space-y-4"></div>
 
-        <!-- SECTION: Macroeconomic Visual Chart (Scroll-Triggered Reveal, Hidden by default) -->
-        <div id="chartSection" class="hidden mt-8 pt-6 border-t border-slate-800/80">
+        <!-- Scroll-Triggered Visual Chart -->
+        <div id="chartSection" class="hidden mt-8 pt-6 border-t border-slate-800">
           <div class="flex items-center justify-between mb-2">
-            <h3 class="text-base font-semibold text-white tracking-tight flex items-center gap-2">
+            <h3 class="text-base font-semibold text-white flex items-center gap-2 !mt-0 !mb-0">
               <i class="fa-solid fa-chart-area text-emerald-400 text-sm"></i>
-              <span>Macroeconomic Data Trajectory (2023–2025F)</span>
+              <span>How Prices Changed Over Time (2023–2025)</span>
             </h3>
-            <span class="text-[11px] font-mono text-emerald-400 bg-emerald-950/40 border border-emerald-500/20 px-2.5 py-0.5 rounded-full">
-              Headline CPI YoY (%)
+            <span class="text-xs text-emerald-400 bg-emerald-950/40 border border-emerald-500/20 px-2.5 py-0.5 rounded-full">
+              Yearly Price Rise (%)
             </span>
           </div>
-
-          <p class="text-xs text-slate-400 mb-4 leading-relaxed">
-            Interactive progression synthesized from official survey data: tracking the historic disinflation from the 38.0% peak to the 30-month low of 11.8% in May 2024 and SBP medium-term target band.
+          <p class="text-xs text-slate-400 mb-4 !text-xs">
+            Visual chart from official reports showing prices dropping from the 38.0% peak to 11.8% in May 2024.
           </p>
-
-          <!-- Chart.js Canvas Container -->
-          <div class="bg-[#0b0f19] border border-slate-800 rounded-xl p-4 shadow-inner">
-            <div class="h-64 w-full relative">
+          <div class="bg-[#0b0f19] border border-slate-800 rounded-xl p-4">
+            <div class="h-60 w-full relative">
               <canvas id="inflationTrajectoryChart"></canvas>
-            </div>
-            <div class="flex items-center justify-between text-[11px] font-mono text-slate-400 mt-3 pt-2.5 border-t border-slate-800/80">
-              <span class="flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block shadow-sm shadow-emerald-400"></span>
-                <span>Official Survey Milestones</span>
-              </span>
-              <span>Source: Pakistan Economic Survey (2023–24)</span>
             </div>
           </div>
         </div>
@@ -323,94 +322,68 @@
 
     </div>
 
-    <!-- ======================================================== -->
-    <!-- RIGHT COLUMN (30%): Persistent Stats & Audit Inspector   -->
-    <!-- ======================================================== -->
-    <aside class="col-span-12 lg:col-span-4 flex flex-col gap-5 sticky top-20">
+    <!-- RIGHT COLUMN (32%): Friendly Trust & Official Sources -->
+    <aside class="col-span-12 lg:col-span-4 flex flex-col gap-5 lg:sticky lg:top-20">
 
-      <!-- CARD 1: Query Observability & Telemetry -->
-      <div id="telemetryCard" class="bg-[#111726]/80 border border-slate-800/90 rounded-2xl p-5 shadow-lg space-y-4">
-        <div class="flex items-center justify-between border-b border-slate-800/80 pb-3">
+      <!-- CARD 1: Simple Trust & Accuracy Summary -->
+      <div class="bg-[#111726]/90 border border-slate-800 rounded-2xl p-5 shadow-lg space-y-4">
+        <div class="flex items-center justify-between">
           <div class="flex items-center gap-2">
-            <i class="fa-solid fa-bolt text-amber-400 text-xs"></i>
-            <h3 class="text-xs font-bold text-white uppercase tracking-wider font-mono">Query Observability</h3>
+            <i class="fa-solid fa-shield-check text-emerald-400 text-sm"></i>
+            <h3 class="text-sm font-bold text-white">Trust &amp; Accuracy</h3>
           </div>
-          <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20">Live Tracked</span>
+          <span id="evalOverall" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300">Ready</span>
         </div>
 
-        <div class="grid grid-cols-3 gap-2 text-center">
-          <div class="bg-slate-900/80 p-2.5 rounded-xl border border-slate-800/80">
-            <span class="text-[10px] font-mono text-slate-400 block mb-0.5">Latency</span>
-            <span id="telLatency" class="text-sm font-bold text-white font-mono">0.0s</span>
-          </div>
-          <div class="bg-slate-900/80 p-2.5 rounded-xl border border-slate-800/80">
-            <span class="text-[10px] font-mono text-slate-400 block mb-0.5">Tokens</span>
-            <span id="telTokens" class="text-sm font-bold text-white font-mono">0</span>
-          </div>
-          <div class="bg-slate-900/80 p-2.5 rounded-xl border border-slate-800/80">
-            <span class="text-[10px] font-mono text-slate-400 block mb-0.5">Cost</span>
-            <span id="telCost" class="text-sm font-bold text-emerald-400 font-mono">$0.0000</span>
-          </div>
-        </div>
+        <p id="evalJustification" class="text-xs text-slate-300 leading-relaxed bg-slate-900/60 p-3.5 rounded-xl border border-slate-800">
+          Ask a question to see how well the answer matches official government documents.
+        </p>
 
-        <div class="text-[11px] text-slate-400 space-y-1.5 font-mono pt-1">
-          <div class="flex justify-between">
-            <span class="text-slate-500">Retrieval:</span>
-            <span class="text-slate-300">Hybrid Dense + BM25 (RRF)</span>
-          </div>
-          <div class="flex justify-between">
-            <span class="text-slate-500">Pipeline:</span>
-            <span class="text-slate-300">5-Agent LangGraph Cyclic</span>
+        <!-- Collapsible Technical Details for Power Users -->
+        <div>
+          <button
+            onclick="toggleTechStats()"
+            class="text-[11px] text-slate-400 hover:text-emerald-400 flex items-center gap-1.5 cursor-pointer"
+          >
+            <i class="fa-solid fa-sliders text-[10px]"></i>
+            <span id="techToggleLabel">Show technical details</span>
+          </button>
+
+          <div id="techStatsDrawer" class="hidden mt-3 pt-3 border-t border-slate-800 space-y-2 text-[11px] font-mono text-slate-400">
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="bg-slate-900 p-2 rounded-lg border border-slate-800">
+                <span class="block text-[9px] text-slate-500">Faithful</span>
+                <span id="evalFaithfulness" class="text-emerald-400 font-bold">—</span>
+              </div>
+              <div class="bg-slate-900 p-2 rounded-lg border border-slate-800">
+                <span class="block text-[9px] text-slate-500">Relevant</span>
+                <span id="evalRelevance" class="text-emerald-400 font-bold">—</span>
+              </div>
+              <div class="bg-slate-900 p-2 rounded-lg border border-slate-800">
+                <span class="block text-[9px] text-slate-500">Citations</span>
+                <span id="evalCitations" class="text-emerald-400 font-bold">—</span>
+              </div>
+            </div>
+            <div class="flex justify-between"><span>Time:</span><span id="telLatency" class="text-slate-200">0.0s</span></div>
+            <div class="flex justify-between"><span>Tokens:</span><span id="telTokens" class="text-slate-200">0</span></div>
+            <div class="flex justify-between"><span>Est. Cost:</span><span id="telCost" class="text-emerald-400">$0.0000</span></div>
           </div>
         </div>
       </div>
 
-      <!-- CARD 2: LLM-as-a-Judge Evaluation Scorecard -->
-      <div id="evalCard" class="bg-[#111726]/80 border border-slate-800/90 rounded-2xl p-5 shadow-lg space-y-4">
-        <div class="flex items-center justify-between border-b border-slate-800/80 pb-3">
+      <!-- CARD 2: Official Books & Pages Used -->
+      <div class="bg-[#111726]/90 border border-slate-800 rounded-2xl p-5 shadow-lg space-y-3">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
           <div class="flex items-center gap-2">
-            <i class="fa-solid fa-shield-halved text-purple-400 text-xs"></i>
-            <h3 class="text-xs font-bold text-white uppercase tracking-wider font-mono">LLM-as-a-Judge Score</h3>
+            <i class="fa-solid fa-book-open text-sky-400 text-sm"></i>
+            <h3 class="text-sm font-bold text-white">Official Sources Used</h3>
           </div>
-          <span id="evalOverall" class="text-[11px] font-bold font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">Awaiting Query</span>
+          <span id="chunkCount" class="text-xs text-slate-400">0 pages</span>
         </div>
 
-        <div class="grid grid-cols-3 gap-2 text-center">
-          <div class="bg-slate-900/80 p-2 rounded-xl border border-slate-800/80">
-            <span class="text-[10px] text-slate-400 block mb-0.5">Faithfulness</span>
-            <span id="evalFaithfulness" class="text-sm font-bold text-slate-500 font-mono">—</span>
-          </div>
-          <div class="bg-slate-900/80 p-2 rounded-xl border border-slate-800/80">
-            <span class="text-[10px] text-slate-400 block mb-0.5">Relevance</span>
-            <span id="evalRelevance" class="text-sm font-bold text-slate-500 font-mono">—</span>
-          </div>
-          <div class="bg-slate-900/80 p-2 rounded-xl border border-slate-800/80">
-            <span class="text-[10px] text-slate-400 block mb-0.5">Citations</span>
-            <span id="evalCitations" class="text-sm font-bold text-slate-500 font-mono">—</span>
-          </div>
-        </div>
-
-        <div class="bg-slate-900/60 p-3 rounded-xl border border-slate-800/80">
-          <span class="text-[10px] font-mono uppercase tracking-wider text-slate-500 block mb-1">Judge Audit Note</span>
-          <p id="evalJustification" class="text-xs text-slate-400 leading-relaxed italic">
-            "Run an economic policy research query to trigger real-time LLM-as-a-Judge validation."
-          </p>
-        </div>
-      </div>
-
-      <!-- CARD 3: Grounded Official Sources List -->
-      <div class="bg-[#111726]/80 border border-slate-800/90 rounded-2xl p-5 shadow-lg space-y-3">
-        <div class="flex items-center justify-between border-b border-slate-800/80 pb-3">
-          <div class="flex items-center gap-2">
-            <i class="fa-solid fa-book-bookmark text-sky-400 text-xs"></i>
-            <h3 class="text-xs font-bold text-white uppercase tracking-wider font-mono">Cited Sources</h3>
-          </div>
-          <span id="chunkCount" class="text-[10px] font-mono text-slate-500">0 chunks</span>
-        </div>
-
-        <div id="evidenceList" class="space-y-2 max-h-80 overflow-y-auto pr-1">
-          <div class="text-xs text-slate-500 italic p-3 text-center">
-            No document chunks cited yet.
+        <div id="evidenceList" class="space-y-2.5 max-h-96 overflow-y-auto pr-1">
+          <div class="text-xs text-slate-400 p-4 text-center bg-slate-900/40 rounded-xl border border-slate-800/60">
+            When you ask a question, the exact government report pages used to write your answer will appear here. Click any card to read the original text.
           </div>
         </div>
       </div>
@@ -419,220 +392,71 @@
 
   </main>
 
-  <!-- System Info & Architecture Modal (Vercel / Railway Infrastructure Dashboard) -->
-  <div id="systemModal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 hidden flex items-center justify-center p-4 sm:p-6" onclick="toggleSystemModal()">
-    <div class="bg-[#0e1422] border border-slate-800 rounded-2xl max-w-3xl w-full p-6 sm:p-7 space-y-6 shadow-2xl relative overflow-hidden" onclick="event.stopPropagation()">
-
-      <!-- Modal Header -->
+  <!-- System & Sources Info Modal (Tucked away cleanly for curious/technical users) -->
+  <div id="systemModal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 hidden flex items-center justify-center p-4" onclick="toggleSystemModal()">
+    <div class="bg-[#0e1422] border border-slate-800 rounded-2xl max-w-2xl w-full p-6 space-y-5 shadow-2xl" onclick="event.stopPropagation()">
       <div class="flex items-start justify-between border-b border-slate-800 pb-4">
         <div>
-          <div class="flex items-center gap-2.5">
-            <h3 class="text-lg font-bold text-white tracking-tight">System Infrastructure & Live Memory</h3>
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 text-xs font-mono font-medium">
-              <span class="relative flex h-2 w-2">
-                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-              </span>
-              All Systems Operational
-            </span>
-          </div>
-          <p class="text-xs text-slate-400 mt-1">Live cloud services, database connection pools, and multi-agent runtime state.</p>
+          <h3 class="text-base font-bold text-white">How This Assistant Works</h3>
+          <p class="text-xs text-slate-400 mt-1">Official data sources, fact-checking pipeline, and connected MCP tools.</p>
         </div>
-        <button onclick="toggleSystemModal()" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition-colors cursor-pointer">
-          <i class="fa-solid fa-xmark text-base"></i>
+        <button onclick="toggleSystemModal()" class="text-slate-400 hover:text-white p-1 cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
 
-      <!-- Infrastructure Grid (Vercel / Railway Cards) -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-
-        <!-- SERVICE 1: Neon Serverless PostgreSQL -->
-        <div class="bg-[#121929] border border-slate-800/90 hover:border-emerald-500/40 rounded-xl p-4 transition-all shadow-sm">
-          <div class="flex items-center justify-between mb-3">
-            <div class="flex items-center gap-2.5">
-              <div class="h-8 w-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
-                <i class="fa-solid fa-database text-sm"></i>
-              </div>
-              <div>
-                <h4 class="text-xs font-bold text-white font-mono">Neon PostgreSQL</h4>
-                <span class="text-[10px] text-slate-500">Serverless Long-Term Memory</span>
-              </div>
-            </div>
-            <div class="flex items-center gap-1.5 text-[11px] font-mono text-emerald-400 bg-emerald-950/40 px-2 py-0.5 rounded border border-emerald-500/20">
-              <span class="relative flex h-1.5 w-1.5">
-                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span class="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
-              </span>
-              <span>Active Pool</span>
-            </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
+        <div class="bg-[#121929] border border-slate-800 rounded-xl p-4 space-y-1.5">
+          <div class="font-semibold text-emerald-400 flex items-center gap-2">
+            <i class="fa-solid fa-book"></i> Official Data Sources
           </div>
-          <div class="space-y-1.5 text-[11px] font-mono text-slate-300 pt-1 border-t border-slate-800/70">
-            <div class="flex justify-between">
-              <span class="text-slate-500">Active User:</span>
-              <span id="memUserBadge" class="text-slate-200">analyst_qazi_01</span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-slate-500">Tables:</span>
-              <span class="text-slate-200">user_profiles, research_findings</span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-slate-500">Pooling:</span>
-              <span class="text-emerald-400 font-medium">SSL Short-Lived Context</span>
-            </div>
-          </div>
+          <p class="text-slate-400 leading-relaxed">
+            Grounded in the <strong>Pakistan Economic Survey (2023–24)</strong>, <strong>State Bank of Pakistan (SBP)</strong> reports, and 2020–2025 historical indicators.
+          </p>
         </div>
-
-        <!-- SERVICE 2: Qdrant Cloud Vector Database -->
-        <div class="bg-[#121929] border border-slate-800/90 hover:border-sky-500/40 rounded-xl p-4 transition-all shadow-sm">
-          <div class="flex items-center justify-between mb-3">
-            <div class="flex items-center gap-2.5">
-              <div class="h-8 w-8 rounded-lg bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-400">
-                <i class="fa-solid fa-cloud text-sm"></i>
-              </div>
-              <div>
-                <h4 class="text-xs font-bold text-white font-mono">Qdrant Cloud</h4>
-                <span class="text-[10px] text-slate-500">High-Dimension Vector Store</span>
-              </div>
-            </div>
-            <div class="flex items-center gap-1.5 text-[11px] font-mono text-sky-400 bg-sky-950/40 px-2 py-0.5 rounded border border-sky-500/20">
-              <span class="relative flex h-1.5 w-1.5">
-                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75"></span>
-                <span class="relative inline-flex rounded-full h-1.5 w-1.5 bg-sky-500"></span>
-              </span>
-              <span>Online</span>
-            </div>
+        <div class="bg-[#121929] border border-slate-800 rounded-xl p-4 space-y-1.5">
+          <div class="font-semibold text-sky-400 flex items-center gap-2">
+            <i class="fa-solid fa-users-gear"></i> 8-Agent Fact-Checking Team
           </div>
-          <div class="space-y-1.5 text-[11px] font-mono text-slate-300 pt-1 border-t border-slate-800/70">
-            <div class="flex justify-between">
-              <span class="text-slate-500">Collection:</span>
-              <span class="text-slate-200">pakistan_economic_policy</span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-slate-500">Chunks:</span>
-              <span class="text-slate-200">211 Official Documents</span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-slate-500">Embeddings:</span>
-              <span class="text-sky-400 font-medium">gemini-embedding-001 (3072d)</span>
-            </div>
-          </div>
+          <p class="text-slate-400 leading-relaxed">
+            Specialized AI agents search economic data &amp; policies in parallel, compute math safely, detect conflicting numbers, and verify every page citation.
+          </p>
         </div>
-
-        <!-- SERVICE 3: Hybrid Retrieval Engine -->
-        <div class="bg-[#121929] border border-slate-800/90 hover:border-amber-500/40 rounded-xl p-4 transition-all shadow-sm">
-          <div class="flex items-center justify-between mb-3">
-            <div class="flex items-center gap-2.5">
-              <div class="h-8 w-8 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
-                <i class="fa-solid fa-magnifying-glass-chart text-sm"></i>
-              </div>
-              <div>
-                <h4 class="text-xs font-bold text-white font-mono">Hybrid RRF Engine</h4>
-                <span class="text-[10px] text-slate-500">Dense Vector + BM25 Fusion</span>
-              </div>
-            </div>
-            <div class="flex items-center gap-1.5 text-[11px] font-mono text-amber-400 bg-amber-950/40 px-2 py-0.5 rounded border border-amber-500/20">
-              <span class="relative flex h-1.5 w-1.5">
-                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
-                <span class="relative inline-flex rounded-full h-1.5 w-1.5 bg-amber-500"></span>
-              </span>
-              <span>100% F1</span>
-            </div>
-          </div>
-          <div class="space-y-1.5 text-[11px] font-mono text-slate-300 pt-1 border-t border-slate-800/70">
-            <div class="flex justify-between">
-              <span class="text-slate-500">Ranker:</span>
-              <span class="text-slate-200">Reciprocal Rank Fusion (k=60)</span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-slate-500">Lexical:</span>
-              <span class="text-slate-200">In-Memory BM25 Okapi</span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-slate-500">Accuracy:</span>
-              <span class="text-amber-400 font-medium">Zero-Hallucination Retrieval</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- SERVICE 4: LangGraph Multi-Agent Runtime -->
-        <div class="bg-[#121929] border border-slate-800/90 hover:border-purple-500/40 rounded-xl p-4 transition-all shadow-sm">
-          <div class="flex items-center justify-between mb-3">
-            <div class="flex items-center gap-2.5">
-              <div class="h-8 w-8 rounded-lg bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400">
-                <i class="fa-solid fa-diagram-project text-sm"></i>
-              </div>
-              <div>
-                <h4 class="text-xs font-bold text-white font-mono">LangGraph Orchestrator</h4>
-                <span class="text-[10px] text-slate-500">Cyclic State Machine</span>
-              </div>
-            </div>
-            <div class="flex items-center gap-1.5 text-[11px] font-mono text-purple-400 bg-purple-950/40 px-2 py-0.5 rounded border border-purple-500/20">
-              <span class="relative flex h-1.5 w-1.5">
-                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-400 opacity-75"></span>
-                <span class="relative inline-flex rounded-full h-1.5 w-1.5 bg-purple-500"></span>
-              </span>
-              <span>5 Agents</span>
-            </div>
-          </div>
-          <div class="space-y-1.5 text-[11px] font-mono text-slate-300 pt-1 border-t border-slate-800/70">
-            <div class="flex justify-between">
-              <span class="text-slate-500">Pipeline:</span>
-              <span class="text-slate-200">Hybrid Workflow + MCP Subgraph</span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-slate-500">Self-Critique:</span>
-              <span class="text-slate-200">Reflection Audit Loop Active</span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-slate-500">LLM Engine:</span>
-              <span class="text-purple-400 font-medium">Gemini 3.5 Flash-Lite</span>
-            </div>
-          </div>
-        </div>
-
       </div>
 
-      <!-- Enterprise MCP Mesh Bar -->
-      <div class="bg-[#121929] border border-slate-800/90 rounded-xl p-4 space-y-2">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-2">
-            <i class="fa-solid fa-plug-circle-check text-emerald-400 text-xs"></i>
-            <h4 class="text-xs font-bold text-white font-mono">Enterprise MCP Mesh (stdio JSON-RPC)</h4>
-          </div>
-          <span id="mcpMeshBadge" class="text-[11px] font-mono text-emerald-400 bg-emerald-950/40 px-2 py-0.5 rounded border border-emerald-500/20">3 Servers &bull; 6 Tools</span>
+      <div class="bg-[#121929] border border-slate-800 rounded-xl p-4 space-y-2">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-semibold text-white">Connected MCP Tool Servers</span>
+          <span id="mcpMeshBadge" class="text-[11px] font-mono text-emerald-400">3 Servers &bull; 9 Tools</span>
         </div>
-        <div id="mcpServerList" class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[10px] font-mono text-slate-300 pt-1">
+        <div id="mcpServerList" class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[10px] font-mono text-slate-300">
           <div class="bg-slate-900/70 px-2.5 py-1.5 rounded border border-slate-800">economic-knowledge-mcp</div>
           <div class="bg-slate-900/70 px-2.5 py-1.5 rounded border border-slate-800">quant-analytics-mcp</div>
           <div class="bg-slate-900/70 px-2.5 py-1.5 rounded border border-slate-800">memory-audit-mcp</div>
         </div>
       </div>
 
-      <!-- Modal Bottom Actions -->
-      <div class="flex items-center justify-between pt-3 border-t border-slate-800 text-xs text-slate-400 font-mono">
-        <div class="flex items-center gap-2">
-          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-          <span>Environment: Production (Cloud Native)</span>
-        </div>
-        <button onclick="toggleSystemModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-sans transition-colors cursor-pointer">
-          Done
+      <div class="flex justify-end pt-2">
+        <button onclick="toggleSystemModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-medium cursor-pointer">
+          Close
         </button>
       </div>
-
     </div>
   </div>
 
-  <!-- Citation Evidence Drawer / Modal -->
-  <div id="citationModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4" onclick="closeCitationModal()">
-    <div class="bg-[#111726] border border-sky-500/30 rounded-2xl max-w-md w-full p-5 space-y-3 shadow-2xl" onclick="event.stopPropagation()">
-      <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+  <!-- Official Quote Popup Modal -->
+  <div id="citationModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4" onclick="closeCitationModal()">
+    <div class="bg-[#111726] border border-sky-500/30 rounded-2xl max-w-lg w-full p-5 space-y-3 shadow-2xl" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
         <div class="flex items-center gap-2">
-          <i class="fa-solid fa-bookmark text-sky-400 text-xs"></i>
-          <h4 id="citationSource" class="text-xs font-bold text-white uppercase tracking-wider font-mono">Official Citation</h4>
+          <i class="fa-solid fa-quote-left text-sky-400 text-xs"></i>
+          <h4 id="citationSource" class="text-sm font-bold text-white">Official Report Quote</h4>
         </div>
-        <button onclick="closeCitationModal()" class="text-slate-400 hover:text-white text-xs cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+        <button onclick="closeCitationModal()" class="text-slate-400 hover:text-white text-sm cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
       </div>
-      <p id="citationSnippet" class="text-xs text-slate-300 leading-relaxed font-sans bg-slate-900/60 p-3 rounded-lg border border-slate-800"></p>
+      <p id="citationSnippet" class="text-sm text-slate-200 leading-relaxed bg-slate-900/70 p-4 rounded-xl border border-slate-800"></p>
     </div>
   </div>
 
@@ -641,8 +465,16 @@
     let chartInstance = null;
     let currentEvidenceChunks = [];
 
-    function setQuery(text) {
+    function askSuggested(text) {
       document.getElementById("queryInput").value = text;
+      runResearch();
+    }
+
+    function toggleTechStats() {
+      const drawer = document.getElementById("techStatsDrawer");
+      const label = document.getElementById("techToggleLabel");
+      drawer.classList.toggle("hidden");
+      label.innerText = drawer.classList.contains("hidden") ? "Show technical details" : "Hide technical details";
     }
 
     async function toggleSystemModal() {
@@ -681,49 +513,35 @@
       document.getElementById("citationModal").classList.add("hidden");
     }
 
-    async function loadMemory() {
-      try {
-        const res = await fetch(`/api/memory/${USER_ID}`);
-        if (!res.ok) return;
-        const data = await res.json();
-        const memBadge = document.getElementById("memUserBadge");
-        if (memBadge && data.role) {
-          memBadge.innerText = `${USER_ID} (${data.role})`;
-        }
-      } catch (err) {
-        console.warn("Memory fetch error", err);
+    // Submit on Enter (without Shift)
+    document.addEventListener("DOMContentLoaded", () => {
+      const input = document.getElementById("queryInput");
+      if (input) {
+        input.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            runResearch();
+          }
+        });
       }
-    }
-    loadMemory();
+    });
 
-    // Render Macroeconomic Visual Graph with Smooth Draw Animation
     function renderTrajectoryChart() {
       const canvas = document.getElementById("inflationTrajectoryChart");
       if (!canvas) return;
-
       const ctx = canvas.getContext("2d");
-      const gradient = ctx.createLinearGradient(0, 0, 0, 240);
+      const gradient = ctx.createLinearGradient(0, 0, 0, 220);
       gradient.addColorStop(0, "rgba(16, 185, 129, 0.35)");
       gradient.addColorStop(1, "rgba(16, 185, 129, 0.0)");
 
-      if (chartInstance) {
-        chartInstance.destroy();
-      }
+      if (chartInstance) chartInstance.destroy();
 
       chartInstance = new Chart(ctx, {
         type: "line",
         data: {
-          labels: [
-            "May 2023 (Peak)", 
-            "Jul 2023", 
-            "Oct 2023", 
-            "Jan 2024", 
-            "Apr 2024", 
-            "May 2024 (Low)", 
-            "Sep 2025 (Target)"
-          ],
+          labels: ["May 2023 (Peak)", "Jul 2023", "Oct 2023", "Jan 2024", "Apr 2024", "May 2024 (Low)", "Sep 2025 (Goal)"],
           datasets: [{
-            label: "Headline CPI Inflation (YoY %)",
+            label: "Price Rise (%)",
             data: [38.0, 28.3, 26.9, 28.3, 17.3, 11.8, 6.0],
             borderColor: "#10b981",
             borderWidth: 2.5,
@@ -740,10 +558,7 @@
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          animation: {
-            duration: 1900,
-            easing: "easeInOutQuart"
-          },
+          animation: { duration: 1800, easing: "easeInOutQuart" },
           plugins: {
             legend: { display: false },
             tooltip: {
@@ -754,48 +569,26 @@
               borderWidth: 1,
               padding: 10,
               displayColors: false,
-              callbacks: {
-                label: (context) => `Headline CPI: ${context.parsed.y}%`
-              }
+              callbacks: { label: (ctx) => `Price Rise: ${ctx.parsed.y}%` }
             }
           },
           scales: {
-            x: {
-              grid: { color: "rgba(51, 65, 85, 0.25)", drawBorder: false },
-              ticks: {
-                color: "#64748b",
-                font: { family: "ui-monospace, monospace", size: 10 }
-              }
-            },
-            y: {
-              grid: { color: "rgba(51, 65, 85, 0.25)", drawBorder: false },
-              ticks: {
-                color: "#64748b",
-                font: { family: "ui-monospace, monospace", size: 10 },
-                callback: (val) => val + "%"
-              },
-              suggestedMin: 0,
-              suggestedMax: 42
-            }
+            x: { grid: { color: "rgba(51, 65, 85, 0.25)" }, ticks: { color: "#94a3b8", font: { size: 10 } } },
+            y: { grid: { color: "rgba(51, 65, 85, 0.25)" }, ticks: { color: "#94a3b8", font: { size: 10 }, callback: (v) => v + "%" }, suggestedMin: 0, suggestedMax: 42 }
           }
         }
       });
     }
 
-    // Scroll-triggered chart appearance only when user reaches it
     let chartObserver = null;
     let chartDrawn = false;
 
     function setupScrollTriggeredChart() {
       const chartSection = document.getElementById("chartSection");
       if (!chartSection) return;
-
       chartDrawn = false;
       chartSection.classList.remove("hidden", "revealed");
-
-      if (chartObserver) {
-        chartObserver.disconnect();
-      }
+      if (chartObserver) chartObserver.disconnect();
 
       chartObserver = new IntersectionObserver((entries) => {
         entries.forEach(entry => {
@@ -806,60 +599,44 @@
             chartObserver.unobserve(chartSection);
           }
         });
-      }, {
-        root: null,
-        threshold: 0.15
-      });
+      }, { root: null, threshold: 0.15 });
 
       chartObserver.observe(chartSection);
     }
 
-    // Enhance raw markdown with interactive citation pills
     function formatReportWithCitations(rawMarkdown) {
       let parsed = marked.parse(rawMarkdown);
-
-      // Transform [Pakistan Economic Survey (2023-24), Page X] or [Page X] into .citation-tag
       parsed = parsed.replace(/\[(?:([^\]]+?),\s*)?(?:Page|p\.)\s*(\d+(?:[,\s\d]+)?)\]/gi, (match, docName, pageNum) => {
-        const doc = docName ? docName.trim() : "PES 2023–24";
+        const doc = docName ? docName.trim() : "Pakistan Economic Survey (2023–24)";
         const page = pageNum ? pageNum.trim() : "";
-        return `<span class="citation-tag" onclick="handleInlineCitationClick('${doc}', '${page}')"><i class="fa-solid fa-quote-left text-[9px]"></i> Page ${page}</span>`;
+        return `<span class="citation-tag" onclick="handleInlineCitationClick('${doc}', '${page}')"><i class="fa-solid fa-file-lines text-[10px]"></i> Page ${page}</span>`;
       });
-
       return parsed;
     }
 
     function handleInlineCitationClick(doc, page) {
-      // Find matching chunk from currentEvidenceChunks
-      let snippet = `Official policy finding recorded on Page ${page} of ${doc}.`;
+      let snippet = `Official data recorded on Page ${page} of ${doc}.`;
       if (currentEvidenceChunks.length > 0) {
         const found = currentEvidenceChunks.find(c => String(c.page_number) === String(page) || String(page).includes(String(c.page_number)));
-        if (found) {
-          snippet = found.snippet;
-        } else {
-          snippet = currentEvidenceChunks[0].snippet;
-        }
+        snippet = found ? found.snippet : currentEvidenceChunks[0].snippet;
       }
       showCitationModal(doc, `Page ${page}`, snippet);
     }
 
-    // Slow, deliberate focus movement controller between agents
-    const AGENTS_LIST = ["router", "planner", "researcher", "analyst", "critic"];
+    // Smooth 4-step plain-English progress tracker (fixed box dimensions, no ticks)
+    const STEPS_LIST = ["router", "researcher", "analyst", "critic"];
     let currentFocusIdx = -1;
     let targetFocusIdx = -1;
     let isMovingFocus = false;
     let statusMessageQueue = {};
 
-    function triggerStepFocus(agentName, message) {
-      const idx = AGENTS_LIST.indexOf(agentName.toLowerCase());
+    function triggerStepFocus(stepKey, message) {
+      const idx = STEPS_LIST.indexOf(stepKey.toLowerCase());
       if (idx >= 0) {
         if (message) statusMessageQueue[idx] = message;
-        if (idx > targetFocusIdx) {
-          targetFocusIdx = idx;
-        }
+        if (idx > targetFocusIdx) targetFocusIdx = idx;
       }
-      if (!isMovingFocus) {
-        advanceFocusSlowly();
-      }
+      if (!isMovingFocus) advanceFocusSlowly();
     }
 
     async function advanceFocusSlowly() {
@@ -868,54 +645,32 @@
         currentFocusIdx++;
         renderStepIndicator(currentFocusIdx);
         if (statusMessageQueue[currentFocusIdx]) {
-          const statusText = document.getElementById("statusText");
-          if (statusText) statusText.innerText = statusMessageQueue[currentFocusIdx];
+          document.getElementById("statusText").innerText = statusMessageQueue[currentFocusIdx];
         }
-        // Slow, calm movement between agents: 900ms per agent focus step
-        await new Promise(r => setTimeout(r, 900));
+        await new Promise(r => setTimeout(r, 750));
       }
       isMovingFocus = false;
     }
 
     function renderStepIndicator(activeIdx) {
-      const steps = [
-        { id: "stepRouter", label: "Router" },
-        { id: "stepPlanner", label: "Planner" },
-        { id: "stepResearcher", label: "Researcher" },
-        { id: "stepAnalyst", label: "Analyst" },
-        { id: "stepCritic", label: "Critic" }
-      ];
-
-      steps.forEach((step, idx) => {
-        const el = document.getElementById(step.id);
+      const ids = ["stepRouter", "stepResearcher", "stepAnalyst", "stepCritic"];
+      ids.forEach((id, idx) => {
+        const el = document.getElementById(id);
         if (!el) return;
-
         if (idx < activeIdx) {
-          // Completed step: subtle green, exact same box dimensions, NO tick
-          el.className = "step-pill px-2.5 py-0.5 rounded bg-emerald-950/70 text-emerald-400 border border-emerald-500/30 font-medium";
+          el.className = "step-pill px-2.5 py-1 rounded-lg bg-emerald-950/70 text-emerald-400 border border-emerald-500/30 font-medium";
         } else if (idx === activeIdx) {
-          // Currently focused step: solid emerald highlight, exact same box dimensions, NO scale
-          el.className = "step-pill px-2.5 py-0.5 rounded bg-emerald-500 text-slate-950 font-semibold border border-emerald-400";
+          el.className = "step-pill px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950 font-semibold border border-emerald-400";
         } else {
-          // Upcoming step: slate, exact same box dimensions
-          el.className = "step-pill px-2.5 py-0.5 rounded bg-slate-900/80 text-slate-500 border border-slate-800 opacity-60";
+          el.className = "step-pill px-2.5 py-1 rounded-lg bg-slate-900 text-slate-500 border border-slate-800 opacity-70";
         }
       });
     }
 
     function markAllStepsComplete() {
-      const steps = [
-        { id: "stepRouter", label: "Router" },
-        { id: "stepPlanner", label: "Planner" },
-        { id: "stepResearcher", label: "Researcher" },
-        { id: "stepAnalyst", label: "Analyst" },
-        { id: "stepCritic", label: "Critic" }
-      ];
-      steps.forEach(step => {
-        const el = document.getElementById(step.id);
-        if (el) {
-          el.className = "step-pill px-2.5 py-0.5 rounded bg-emerald-950/70 text-emerald-400 border border-emerald-500/30 font-medium";
-        }
+      ["stepRouter", "stepResearcher", "stepAnalyst", "stepCritic"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.className = "step-pill px-2.5 py-1 rounded-lg bg-emerald-950/70 text-emerald-400 border border-emerald-500/30 font-medium";
       });
     }
 
@@ -923,19 +678,27 @@
       currentFocusIdx = -1;
       targetFocusIdx = -1;
       statusMessageQueue = {};
-      const steps = [
-        { id: "stepRouter", label: "Router" },
-        { id: "stepPlanner", label: "Planner" },
-        { id: "stepResearcher", label: "Researcher" },
-        { id: "stepAnalyst", label: "Analyst" },
-        { id: "stepCritic", label: "Critic" }
-      ];
-      steps.forEach(step => {
-        const el = document.getElementById(step.id);
-        if (el) {
-          el.className = "step-pill px-2.5 py-0.5 rounded bg-slate-900/80 text-slate-500 border border-slate-800 opacity-60";
-        }
+      ["stepRouter", "stepResearcher", "stepAnalyst", "stepCritic"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.className = "step-pill px-2.5 py-1 rounded-lg bg-slate-900 text-slate-500 border border-slate-800 opacity-70";
       });
+    }
+
+    function mapNodeToFriendlyStep(node, rawMessage) {
+      const n = (node || "").toLowerCase();
+      if (n.includes("router") || n.includes("supervisor") || n.includes("planner")) {
+        return ["router", "Understanding your question..."];
+      }
+      if (n.includes("researcher") || n.includes("economic") || n.includes("policy") || n.includes("aggregator")) {
+        return ["researcher", "Reading official Pakistan Economic Survey & SBP reports..."];
+      }
+      if (n.includes("analyst") || n.includes("extraction") || n.includes("calculation") || n.includes("critical")) {
+        return ["analyst", "Checking numbers, comparisons & facts..."];
+      }
+      if (n.includes("critic") || n.includes("verification") || n.includes("report")) {
+        return ["critic", "Verifying page citations & writing clear summary..."];
+      }
+      return ["researcher", rawMessage || "Working on your answer..."];
     }
 
     async function runResearch() {
@@ -958,26 +721,23 @@
       const reportMetaBadge = document.getElementById("reportMetaBadge");
 
       runBtn.disabled = true;
-      runBtn.classList.add("opacity-50");
+      runBtn.classList.add("opacity-60");
 
-      // Switch from welcome state to research report view
       if (welcomePlaceholder) welcomePlaceholder.classList.add("hidden");
-      if (reportHeader) reportHeader.classList.remove("hidden");
-      if (reportContainer) reportContainer.classList.remove("hidden");
+      statusCard.classList.remove("hidden");
+      reportHeader.classList.remove("hidden");
+      reportContainer.classList.remove("hidden");
 
       activeQuestionHeading.innerText = query;
-      reportContainer.classList.add("opacity-70");
+      reportContainer.classList.add("opacity-60");
 
-      // Keep charts/timeline hidden initially until query intent is evaluated
       timelineStrip.classList.add("hidden");
       chartSection.classList.add("hidden");
       if (chartObserver) chartObserver.disconnect();
 
-      // Set banner to active running state with loading wheel
-      if (statusIcon) statusIcon.className = "fa-solid fa-circle-notch fa-spin text-emerald-400 text-sm shrink-0";
-      if (statusCard) statusCard.className = "p-4 rounded-xl bg-[#111726] border border-emerald-500/40 flex items-center justify-between text-xs font-mono shadow-md transition-colors duration-500";
+      statusIcon.className = "fa-solid fa-circle-notch fa-spin text-emerald-400 text-base shrink-0";
       resetStepsToInitial();
-      triggerStepFocus("router", "🧭 Router Agent: Classifying intent & domain scope...");
+      triggerStepFocus("router", "Understanding your question...");
 
       currentEvidenceChunks = [];
 
@@ -995,125 +755,91 @@
           const { done, value } = await reader.read();
           if (done) break;
 
-          const textChunk = decoder.decode(value);
-          const lines = textChunk.split("\n");
-
+          const lines = decoder.decode(value).split("\n");
           for (const line of lines) {
-            if (line.startsWith("data: ")) {
-              const data = JSON.parse(line.substring(6));
+            if (!line.startsWith("data: ")) continue;
+            const data = JSON.parse(line.substring(6));
 
-              if (data.type === "status") {
-                const node = (data.node || "").toLowerCase();
-                const lower = (data.message || "").toLowerCase();
-                if (node.includes("router") || node.includes("supervisor") || lower.includes("router")) {
-                  triggerStepFocus("router", data.message);
-                } else if (node.includes("planner") || lower.includes("planner")) {
-                  triggerStepFocus("planner", data.message);
-                } else if (node.includes("researcher") || lower.includes("researcher")) {
-                  triggerStepFocus("researcher", data.message);
-                } else if (node.includes("analyst") || lower.includes("analyst")) {
-                  triggerStepFocus("analyst", data.message);
-                } else if (node.includes("critic") || lower.includes("critic")) {
-                  triggerStepFocus("critic", data.message);
-                }
-              } else if (data.type === "evidence") {
-                currentEvidenceChunks = data.chunks || [];
-                chunkCount.innerText = `${currentEvidenceChunks.length} chunks`;
-                evidenceList.innerHTML = currentEvidenceChunks.map((c, i) => `
-                  <div class="bg-slate-900/80 p-3 rounded-xl border border-slate-800 text-xs hover:border-sky-500/40 transition-all cursor-pointer" onclick="showCitationModal('${c.source}', 'Page ${c.page_number}', '${c.snippet.replace(/'/g, "\\'")}')">
-                    <div class="flex items-center justify-between text-sky-400 font-medium mb-1">
-                      <span>#${i+1} ${c.source}</span>
-                      <span class="text-slate-500 text-[10px] font-mono">p. ${c.page_number}</span>
-                    </div>
-                    <div class="text-slate-400 text-[11px] leading-relaxed line-clamp-3">${c.snippet}</div>
+            if (data.type === "status") {
+              const [stepKey, friendlyMsg] = mapNodeToFriendlyStep(data.node, data.message);
+              triggerStepFocus(stepKey, friendlyMsg);
+            } else if (data.type === "evidence") {
+              currentEvidenceChunks = data.chunks || [];
+              chunkCount.innerText = `${currentEvidenceChunks.length} pages`;
+              evidenceList.innerHTML = currentEvidenceChunks.map((c, i) => `
+                <div class="bg-slate-900/70 hover:bg-slate-800/80 p-3.5 rounded-xl border border-slate-800 hover:border-sky-500/40 transition-all cursor-pointer" onclick="showCitationModal('${c.source}', 'Page ${c.page_number}', '${c.snippet.replace(/'/g, "\\'")}')">
+                  <div class="flex items-center justify-between text-sky-400 font-semibold text-xs mb-1">
+                    <span>${c.source}</span>
+                    <span class="text-slate-400 text-[11px] bg-slate-800 px-2 py-0.5 rounded-full">Page ${c.page_number}</span>
                   </div>
-                `).join("");
-              } else if (data.type === "final") {
-                if (data.is_greeting) {
-                  // Direct greeting / guidance response - STRICTLY NO GRAPHS, NO TIMELINE!
-                  targetFocusIdx = 0;
-                  renderStepIndicator(0);
-                  if (statusIcon) statusIcon.className = "fa-solid fa-circle-notch text-emerald-400 text-sm shrink-0";
-                  statusText.innerText = "Conversational Guidance Provided";
-                  if (statusCard) statusCard.className = "p-4 rounded-xl bg-[#111726] border border-slate-800/80 flex items-center justify-between text-xs font-mono shadow-md transition-colors duration-500";
-                  if (reportMetaBadge) reportMetaBadge.innerText = "Domain Guidance & Conversational Routing";
+                  <div class="text-slate-300 text-xs leading-relaxed line-clamp-2">${c.snippet}</div>
+                </div>
+              `).join("");
+            } else if (data.type === "final") {
+              if (data.is_greeting) {
+                targetFocusIdx = 0;
+                renderStepIndicator(0);
+                statusIcon.className = "fa-solid fa-circle-notch text-emerald-400 text-base shrink-0";
+                statusText.innerText = "Ready to help!";
+                reportMetaBadge.innerText = "Assistant Guide";
+                timelineStrip.classList.add("hidden");
+                chartSection.classList.add("hidden");
+                if (chartObserver) chartObserver.disconnect();
+                chunkCount.innerText = "0 pages";
+                evidenceList.innerHTML = `<div class="text-xs text-slate-400 p-3 text-center">Ask an economic question to view official report pages.</div>`;
+                document.getElementById("evalOverall").innerText = "Guide";
+                document.getElementById("evalJustification").innerText = "Ask any question about Pakistan's prices, growth, jobs, or bank rates.";
+              } else {
+                targetFocusIdx = 3;
+                while (isMovingFocus || currentFocusIdx < 3) {
+                  await new Promise(r => setTimeout(r, 100));
+                }
+                await new Promise(r => setTimeout(r, 350));
 
-                  // GUARANTEE: Never show timeline or chart on greetings!
-                  timelineStrip.classList.add("hidden");
-                  chartSection.classList.add("hidden");
-                  if (chartObserver) chartObserver.disconnect();
+                markAllStepsComplete();
+                statusIcon.className = "fa-solid fa-circle-notch text-emerald-400 text-base shrink-0";
+                statusText.innerText = "Answer ready — verified against official government reports";
+                reportMetaBadge.innerText = "Verified from Official Government Reports";
 
-                  chunkCount.innerText = "0 chunks";
-                  evidenceList.innerHTML = `<div class="text-xs text-slate-500 italic p-3 text-center">No official document retrieval needed for conversational routing.</div>`;
-                  document.getElementById("evalOverall").innerText = "N/A";
-                  document.getElementById("evalFaithfulness").innerText = "—";
-                  document.getElementById("evalRelevance").innerText = "—";
-                  document.getElementById("evalCitations").innerText = "—";
-                  document.getElementById("evalJustification").innerText = `"Conversational greeting handled via Supervisor Router fast-path."`;
+                chartSection.classList.remove("hidden");
+                setupScrollTriggeredChart();
+
+                if (query.toLowerCase().includes("inflation") || query.toLowerCase().includes("price")) {
+                  timelineStrip.classList.remove("hidden");
                 } else {
-                  // Actual research query: finish all 5 steps
-                  targetFocusIdx = 4;
-                  statusMessageQueue[4] = "🛡️ Critic Agent: Auditing citations against official source texts...";
-
-                  while (isMovingFocus || currentFocusIdx < 4) {
-                    await new Promise(r => setTimeout(r, 100));
-                  }
-                  await new Promise(r => setTimeout(r, 450));
-
-                  markAllStepsComplete();
-                  if (statusIcon) statusIcon.className = "fa-solid fa-circle-notch text-emerald-400 text-sm shrink-0";
-                  statusText.innerText = "Multi-Agent Synthesis Complete & Grounded in PES 2023–24";
-                  if (statusCard) statusCard.className = "p-4 rounded-xl bg-[#111726] border border-slate-800/80 flex items-center justify-between text-xs font-mono shadow-md transition-colors duration-500";
-                  if (reportMetaBadge) reportMetaBadge.innerText = "Verified Grounded Synthesis • Pakistan Economic Survey (2023–24)";
-
-                  // Always show the Macroeconomic Data Trajectory chart for research queries
-                  chartSection.classList.remove("hidden");
-                  setupScrollTriggeredChart();
-
-                  // Timeline strip for inflation
-                  const isInflation = query.toLowerCase().includes("inflation");
-                  if (isInflation) {
-                    timelineStrip.classList.remove("hidden");
-                  } else {
-                    timelineStrip.classList.add("hidden");
-                  }
+                  timelineStrip.classList.add("hidden");
                 }
-
-                // Render report in place smoothly
-                reportMarkdown.innerHTML = formatReportWithCitations(data.report);
-                reportContainer.classList.remove("opacity-70");
-                loadMemory();
-
-                if (data.telemetry) {
-                  document.getElementById("telLatency").innerText = `${data.telemetry.total_latency_seconds}s`;
-                  document.getElementById("telTokens").innerText = data.telemetry.total_tokens.toLocaleString();
-                  document.getElementById("telCost").innerText = data.telemetry.estimated_cost_usd;
-                }
-
-              } else if (data.type === "evaluation") {
-                document.getElementById("evalOverall").innerText = `${(data.scores.overall_score * 100).toFixed(0)}% Overall`;
-                document.getElementById("evalFaithfulness").innerText = `${(data.scores.faithfulness * 100).toFixed(0)}%`;
-                document.getElementById("evalRelevance").innerText = `${(data.scores.answer_relevance * 100).toFixed(0)}%`;
-                document.getElementById("evalCitations").innerText = `${(data.scores.citation_accuracy * 100).toFixed(0)}%`;
-                document.getElementById("evalJustification").innerText = `"${data.scores.justification || ""}"`;
               }
+
+              reportMarkdown.innerHTML = formatReportWithCitations(data.report);
+              reportContainer.classList.remove("opacity-60");
+
+              if (data.telemetry) {
+                document.getElementById("telLatency").innerText = `${data.telemetry.total_latency_seconds}s`;
+                document.getElementById("telTokens").innerText = data.telemetry.total_tokens.toLocaleString();
+                document.getElementById("telCost").innerText = data.telemetry.estimated_cost_usd;
+              }
+            } else if (data.type === "evaluation") {
+              const pct = Math.round((data.scores.overall_score || 0) * 100);
+              const badge = document.getElementById("evalOverall");
+              badge.innerText = pct >= 85 ? `High Trust (${pct}%)` : `Checked (${pct}%)`;
+              badge.className = "text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/25";
+              document.getElementById("evalFaithfulness").innerText = `${Math.round((data.scores.faithfulness || 0) * 100)}%`;
+              document.getElementById("evalRelevance").innerText = `${Math.round((data.scores.answer_relevance || 0) * 100)}%`;
+              document.getElementById("evalCitations").innerText = `${Math.round((data.scores.citation_accuracy || 0) * 100)}%`;
+              document.getElementById("evalJustification").innerText = data.scores.justification || "Answer verified against retrieved official pages.";
             }
           }
         }
       } catch (err) {
-        document.getElementById("statusText").innerText = "❌ Research failed: " + err.message;
-        if (statusIcon) statusIcon.className = "fa-solid fa-triangle-exclamation text-rose-400 text-sm shrink-0";
-        reportContainer.classList.remove("opacity-70");
+        statusText.innerText = "Sorry, something went wrong: " + err.message;
+        statusIcon.className = "fa-solid fa-triangle-exclamation text-rose-400 text-base shrink-0";
+        reportContainer.classList.remove("opacity-60");
       } finally {
         runBtn.disabled = false;
-        runBtn.classList.remove("opacity-50");
+        runBtn.classList.remove("opacity-60");
       }
     }
-
-    // Clean initial state on page load (no pre-run query, no graph)
-    window.addEventListener("DOMContentLoaded", () => {
-      currentEvidenceChunks = [];
-    });
   </script>
 </body>
 </html>
