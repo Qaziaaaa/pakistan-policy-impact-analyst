@@ -1,6 +1,7 @@
 import os
 import json
 import re
+import time
 from pathlib import Path
 from dotenv import load_dotenv
 from google import genai
@@ -27,7 +28,9 @@ class PolicyRetriever:
     def __init__(self):
         self.qdrant = QdrantClient(
             url=os.getenv("QDRANT_URL"),
-            api_key=os.getenv("QDRANT_API_KEY")
+            api_key=os.getenv("QDRANT_API_KEY"),
+            check_compatibility=False,
+            timeout=10,
         )
         self.ai = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 
@@ -46,7 +49,7 @@ class PolicyRetriever:
             self.bm25 = None
 
     def search_dense(self, query: str, top_k: int = 5, fiscal_year: str = None) -> list[dict]:
-        """Dense Vector Search via Qdrant Cloud."""
+        """Dense Vector Search via Qdrant Cloud with transient retry."""
         res = self.ai.models.embed_content(
             model=EMBEDDING_MODEL,
             contents=query
@@ -60,25 +63,32 @@ class PolicyRetriever:
             )
         query_filter = Filter(must=must_conditions) if must_conditions else None
 
-        response = self.qdrant.query_points(
-            collection_name=COLLECTION_NAME,
-            query=query_vector,
-            limit=top_k,
-            query_filter=query_filter
-        )
-
-        return [
-            {
-                "chunk_id": hit.payload["chunk_id"],
-                "content": hit.payload["content"],
-                "source": hit.payload["source"],
-                "fiscal_year": hit.payload["fiscal_year"],
-                "file_name": hit.payload["file_name"],
-                "page_number": hit.payload["page_number"],
-                "dense_score": hit.score
-            }
-            for hit in response.points
-        ]
+        last_err = None
+        for attempt in range(2):
+            try:
+                response = self.qdrant.query_points(
+                    collection_name=COLLECTION_NAME,
+                    query=query_vector,
+                    limit=top_k,
+                    query_filter=query_filter
+                )
+                return [
+                    {
+                        "chunk_id": hit.payload["chunk_id"],
+                        "content": hit.payload["content"],
+                        "source": hit.payload["source"],
+                        "fiscal_year": hit.payload["fiscal_year"],
+                        "file_name": hit.payload["file_name"],
+                        "page_number": hit.payload["page_number"],
+                        "dense_score": hit.score
+                    }
+                    for hit in response.points
+                ]
+            except Exception as e:
+                last_err = e
+                if attempt == 0:
+                    time.sleep(0.5)
+        raise last_err
 
     def search_sparse_bm25(self, query: str, top_k: int = 5) -> list[dict]:
         """Sparse BM25 Keyword Search (exact matches for numbers, WALR, percentages)."""
@@ -118,7 +128,11 @@ class PolicyRetriever:
           RRF_Score = 1/(k + rank_dense) + 1/(k + rank_sparse)
         """
         # Fetch Top-K * 2 from each engine to build candidate pool
-        dense_hits = self.search_dense(query, top_k=top_k * 2, fiscal_year=fiscal_year)
+        try:
+            dense_hits = self.search_dense(query, top_k=top_k * 2, fiscal_year=fiscal_year)
+        except Exception as e:
+            print(f"  ⚠️ [Hybrid Retriever]: Qdrant dense search unavailable ({e}); falling back to BM25.")
+            dense_hits = []
         sparse_hits = self.search_sparse_bm25(query, top_k=top_k * 2)
 
         # Map by chunk_id and aggregate RRF scores

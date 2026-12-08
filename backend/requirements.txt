@@ -1,8 +1,10 @@
-# LangChain & LangGraph
+# LangChain, LangGraph & MCP
 langgraph>=0.2.0
 langchain>=0.3.0
 langchain-google-genai>=2.0.0
 langchain-community>=0.3.0
+mcp>=1.0.0
+langchain-mcp-adapters>=0.1.0
 
 # Vector DB & Embeddings
 qdrant-client>=1.11.0
