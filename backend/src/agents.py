@@ -206,7 +206,7 @@ def _dedupe_documents(docs: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
 @traceable(name="agent.1_supervisor", run_type="chain")
 def supervisor_agent_node(state: ResearchState) -> Dict[str, Any]:
     print("\n🧭 [Agent 1 - Supervisor]: Validating input, decomposing task & assigning agents...")
-    raw_query = (state.get("research_question") or state.get("query") or "").strip()
+    raw_query = (state.get("query") or state.get("research_question") or "").strip()
     valid, cleaned_or_err = validate_user_query(raw_query)
 
     if not valid:

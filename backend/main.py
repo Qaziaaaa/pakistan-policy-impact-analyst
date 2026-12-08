@@ -1,6 +1,7 @@
 import os
 import json
 import asyncio
+import uuid
 from typing import AsyncGenerator
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -110,9 +111,10 @@ async def stream_research(request: ResearchRequest):
         test_input = {
             "user_id": request.user_id,
             "query": request.query,
+            "research_question": request.query,
             "retry_count": 0
         }
-        config = {"configurable": {"thread_id": f"session_{request.user_id}"}}
+        config = {"configurable": {"thread_id": f"session_{request.user_id}_{uuid.uuid4().hex[:8]}"}}
 
         # Initial Status: Router evaluating intent
         yield json.dumps({
