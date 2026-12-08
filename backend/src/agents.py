@@ -179,13 +179,18 @@ ECONOMIC_KEYWORDS = {
     "pakistan", "gdp", "growth", "inflation", "cpi", "sbp", "state bank",
     "monetary", "fiscal", "policy", "rate", "interest", "money", "m2",
     "credit", "bank", "banking", "spread", "walr", "wadr", "deposit",
-    "lending", "imf", "sba", "debt", "deficit", "tax", "fbr", "budget",
+    "lending", "imf", "sba", "eff", "debt", "deficit", "tax", "fbr", "budget",
     "survey", "economic", "economy", "export", "import", "trade", "remittance",
-    "currency", "rupee", "pkr", "exchange", "agriculture", "manufacturing",
-    "services", "industry", "investment", "saving", "unemployment", "labour",
-    "labor", "energy", "tariff", "subsidy", "revenue", "expenditure", "fy24",
-    "fy23", "fy25", "price", "spi", "wpi", "loan", "2020", "2021", "2022",
-    "2023", "2024", "2025", "contradict", "conflict", "compare",
+    "currency", "rupee", "pkr", "dollar", "usd", "exchange", "agriculture",
+    "manufacturing", "services", "industry", "investment", "saving",
+    "unemployment", "labour", "labor", "jobs", "employment", "poverty",
+    "energy", "electricity", "gas", "petrol", "diesel", "tariff", "subsidy",
+    "circular debt", "revenue", "expenditure", "fy24", "fy23", "fy25",
+    "price", "prices", "cost", "living", "spi", "wpi", "loan", "2020",
+    "2021", "2022", "2023", "2024", "2025", "contradict", "conflict",
+    "compare", "cpec", "privatization", "stock", "psx", "market", "business",
+    "wheat", "rice", "cotton", "textile", "it", "remittances", "reserves",
+    "forex", "current account", "balance of payments", "finance", "ministry",
 }
 
 
@@ -614,7 +619,7 @@ def report_generation_agent_node(state: ResearchState) -> Dict[str, Any]:
         for c in docs[:8]
     ) or "No document chunks were retrieved."
 
-    prompt = f"""You are the Lead Report Generation Agent for the Pakistan Intelligence & Policy Analysis Platform.
+    prompt = f"""You are the Lead Report Generation Agent for the Pakistan Economy & Policy Analysis Platform.
 User Research Question: {state['research_question']}
 
 Structured Economic Indicators (2020-2025):
@@ -635,20 +640,23 @@ Missing Information / Data Gaps:
 Official Document Evidence:
 {context_str}
 
-Produce a rigorous, strictly grounded report with these exact sections:
-### 1. Executive Summary
-### 2. Economic Indicator Comparisons
-### 3. Historical Trends (2020–2025)
-### 4. Policy Analysis
-### 5. Contradictory or Missing Evidence
-### 6. Source Citations
-### 7. Confidence and Limitations
-### 8. Final Research Report
+Write a clear, engaging, scannable executive briefing using this clean structure:
 
-Rules:
-- Cite every statistic from the documents inline as [Pakistan Economic Survey (2023-24), Page X] and structured indicators by their source name.
-- Explicitly highlight any contradictory figures found in `Detected Contradictions` without hiding them.
-- Never fabricate statistics not present in the evidence above."""
+> **Key Takeaway:** Write 2–3 crisp sentences directly answering the user's question in plain, clear language.
+
+### Key Numbers at a Glance
+(Include a clean Markdown table comparing the relevant indicators, values, period, and source — e.g. `| Indicator | Value | Period | Source |`. Skip the table only if no numeric indicators apply.)
+
+### What Happened & Why
+* Use clear, scannable bullet points with **bold lead-ins** explaining the main drivers and trends.
+* Cite document facts inline as `[Pakistan Economic Survey (2023-24), Page X]`.
+
+### Policy Impact & Economic Effects
+Explain how government/SBP policies (interest rates, fiscal consolidation, IMF programs, sector reforms) influenced the outcome.
+
+### Data Gaps, Contradictions & Confidence
+* Explicitly highlight any `Detected Contradictions` (e.g., provisional vs revised figures) or missing topics not covered in the retrieved 2023–24 survey documents.
+* Never fabricate statistics not present in the evidence above."""
 
     draft = generate_with_fallback(prompt)
     return {"draft_report": draft}
