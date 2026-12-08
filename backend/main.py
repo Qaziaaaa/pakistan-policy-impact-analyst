@@ -131,6 +131,23 @@ async def delete_session(session_id: str):
     deleted = memory.delete_chat_session(session_id)
     return {"session_id": session_id, "deleted": deleted}
 
+
+@app.get("/api/checkpoints/{thread_id}")
+async def inspect_checkpoint(thread_id: str):
+    state = graph.get_state({"configurable": {"thread_id": thread_id}})
+    if not state or not state.values:
+        return {"thread_id": thread_id, "found": False}
+    return {
+        "thread_id": thread_id,
+        "found": True,
+        "intent": state.values.get("intent"),
+        "research_question": state.values.get("research_question"),
+        "iteration_count": state.values.get("iteration_count", 0),
+        "contradictions_count": len(state.values.get("contradictions", [])),
+        "has_final_report": bool(state.values.get("final_report")),
+        "next_nodes": list(state.next) if state.next else [],
+    }
+
 @app.post("/api/research/stream")
 async def stream_research(request: ResearchRequest):
     async def event_generator() -> AsyncGenerator[str, None]:

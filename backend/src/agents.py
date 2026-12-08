@@ -11,6 +11,8 @@ from google import genai
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langgraph.graph import StateGraph, END
 from langgraph.checkpoint.memory import MemorySaver
+from langgraph.checkpoint.postgres import PostgresSaver
+from psycopg_pool import ConnectionPool
 from langsmith import traceable
 
 from backend.src.tools import BackendToolRegistry
@@ -752,7 +754,36 @@ def build_research_graph():
         {"end": END, "re_analyze": "report_generation"},
     )
 
-    return builder.compile(checkpointer=MemorySaver())
+    return builder.compile(checkpointer=get_checkpointer())
+
+
+_POSTGRES_POOL: Optional[ConnectionPool] = None
+
+
+def get_checkpointer():
+    """
+    Returns a persistent PostgreSQL LangGraph checkpointer (PostgresSaver)
+    so interrupted/paused workflows survive server restarts.
+    Falls back to MemorySaver if PostgreSQL is unreachable.
+    """
+    global _POSTGRES_POOL
+    db_url = os.getenv("DATABASE_URL")
+    if not db_url:
+        return MemorySaver()
+    try:
+        if _POSTGRES_POOL is None:
+            _POSTGRES_POOL = ConnectionPool(
+                conninfo=db_url,
+                min_size=1,
+                max_size=5,
+                kwargs={"autocommit": True, "prepare_threshold": 0},
+            )
+        saver = PostgresSaver(_POSTGRES_POOL)
+        saver.setup()
+        return saver
+    except Exception as e:
+        print(f"  ⚠️ [Checkpointer]: PostgresSaver unavailable ({e}); falling back to MemorySaver.")
+        return MemorySaver()
 
 
 def build_fixed_workflow_graph():
