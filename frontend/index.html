@@ -392,42 +392,149 @@
 
   </main>
 
-  <!-- System & Sources Info Modal (Tucked away cleanly for curious/technical users) -->
-  <div id="systemModal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 hidden flex items-center justify-center p-4" onclick="toggleSystemModal()">
-    <div class="bg-[#0e1422] border border-slate-800 rounded-2xl max-w-2xl w-full p-6 space-y-5 shadow-2xl" onclick="event.stopPropagation()">
+  <!-- System & Full Technical Overview Modal (Vercel / Railway Infrastructure Dashboard) -->
+  <div id="systemModal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 hidden flex items-center justify-center p-4 sm:p-6 overflow-y-auto" onclick="toggleSystemModal()">
+    <div class="bg-[#0e1422] border border-slate-800 rounded-2xl max-w-3xl w-full p-6 sm:p-7 space-y-5 shadow-2xl my-auto" onclick="event.stopPropagation()">
       <div class="flex items-start justify-between border-b border-slate-800 pb-4">
         <div>
-          <h3 class="text-base font-bold text-white">How This Assistant Works</h3>
-          <p class="text-xs text-slate-400 mt-1">Official data sources, fact-checking pipeline, and connected MCP tools.</p>
+          <div class="flex items-center gap-2.5">
+            <h3 class="text-lg font-bold text-white tracking-tight">System Architecture &amp; Live Infrastructure</h3>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 text-xs font-mono font-medium">
+              <span class="relative flex h-2 w-2">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+              </span>
+              All Systems Operational
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 mt-1">Official data sources, 8-agent parallel DAG, cloud databases, and MCP tool servers.</p>
         </div>
-        <button onclick="toggleSystemModal()" class="text-slate-400 hover:text-white p-1 cursor-pointer">
-          <i class="fa-solid fa-xmark"></i>
+        <button onclick="toggleSystemModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 cursor-pointer">
+          <i class="fa-solid fa-xmark text-base"></i>
         </button>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
-        <div class="bg-[#121929] border border-slate-800 rounded-xl p-4 space-y-1.5">
-          <div class="font-semibold text-emerald-400 flex items-center gap-2">
-            <i class="fa-solid fa-book"></i> Official Data Sources
+      <!-- 4 Cloud & Agent Infrastructure Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+        <!-- SERVICE 1: Neon Serverless PostgreSQL -->
+        <div class="bg-[#121929] border border-slate-800/90 hover:border-emerald-500/40 rounded-xl p-4 transition-all shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2.5">
+              <div class="h-8 w-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+                <i class="fa-solid fa-database text-sm"></i>
+              </div>
+              <div>
+                <h4 class="text-xs font-bold text-white font-mono">Neon PostgreSQL</h4>
+                <span class="text-[10px] text-slate-500">Persistent Long-Term Memory</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 text-[11px] font-mono text-emerald-400 bg-emerald-950/40 px-2 py-0.5 rounded border border-emerald-500/20">
+              <span class="relative flex h-1.5 w-1.5">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
+              </span>
+              <span>Active Pool</span>
+            </div>
           </div>
-          <p class="text-slate-400 leading-relaxed">
-            Grounded in the <strong>Pakistan Economic Survey (2023–24)</strong>, <strong>State Bank of Pakistan (SBP)</strong> reports, and 2020–2025 historical indicators.
-          </p>
-        </div>
-        <div class="bg-[#121929] border border-slate-800 rounded-xl p-4 space-y-1.5">
-          <div class="font-semibold text-sky-400 flex items-center gap-2">
-            <i class="fa-solid fa-users-gear"></i> 8-Agent Fact-Checking Team
+          <div class="space-y-1.5 text-[11px] font-mono text-slate-300 pt-1.5 border-t border-slate-800/70">
+            <div class="flex justify-between"><span class="text-slate-500">Tables:</span><span class="text-slate-200">profiles, findings, reviews</span></div>
+            <div class="flex justify-between"><span class="text-slate-500">Security:</span><span class="text-emerald-400">SSL + RBAC Guarded</span></div>
+            <div class="flex justify-between"><span class="text-slate-500">Compaction:</span><span class="text-slate-200">Bounded Context Window</span></div>
           </div>
-          <p class="text-slate-400 leading-relaxed">
-            Specialized AI agents search economic data &amp; policies in parallel, compute math safely, detect conflicting numbers, and verify every page citation.
-          </p>
         </div>
+
+        <!-- SERVICE 2: Qdrant Cloud Vector Database -->
+        <div class="bg-[#121929] border border-slate-800/90 hover:border-sky-500/40 rounded-xl p-4 transition-all shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2.5">
+              <div class="h-8 w-8 rounded-lg bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-400">
+                <i class="fa-solid fa-cloud text-sm"></i>
+              </div>
+              <div>
+                <h4 class="text-xs font-bold text-white font-mono">Qdrant Cloud</h4>
+                <span class="text-[10px] text-slate-500">3072-Dim Vector Store</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 text-[11px] font-mono text-sky-400 bg-sky-950/40 px-2 py-0.5 rounded border border-sky-500/20">
+              <span class="relative flex h-1.5 w-1.5">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-1.5 w-1.5 bg-sky-500"></span>
+              </span>
+              <span>Online</span>
+            </div>
+          </div>
+          <div class="space-y-1.5 text-[11px] font-mono text-slate-300 pt-1.5 border-t border-slate-800/70">
+            <div class="flex justify-between"><span class="text-slate-500">Collection:</span><span class="text-slate-200">pakistan_economic_policy</span></div>
+            <div class="flex justify-between"><span class="text-slate-500">Corpus:</span><span class="text-slate-200">211 Official Survey Chunks</span></div>
+            <div class="flex justify-between"><span class="text-slate-500">Embeddings:</span><span class="text-sky-400">gemini-embedding-001</span></div>
+          </div>
+        </div>
+
+        <!-- SERVICE 3: Hybrid Retrieval Engine -->
+        <div class="bg-[#121929] border border-slate-800/90 hover:border-amber-500/40 rounded-xl p-4 transition-all shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2.5">
+              <div class="h-8 w-8 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
+                <i class="fa-solid fa-magnifying-glass-chart text-sm"></i>
+              </div>
+              <div>
+                <h4 class="text-xs font-bold text-white font-mono">Hybrid RRF Engine</h4>
+                <span class="text-[10px] text-slate-500">Dense Vector + BM25 Fallback</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 text-[11px] font-mono text-amber-400 bg-amber-950/40 px-2 py-0.5 rounded border border-amber-500/20">
+              <span class="relative flex h-1.5 w-1.5">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-1.5 w-1.5 bg-amber-500"></span>
+              </span>
+              <span>Resilient</span>
+            </div>
+          </div>
+          <div class="space-y-1.5 text-[11px] font-mono text-slate-300 pt-1.5 border-t border-slate-800/70">
+            <div class="flex justify-between"><span class="text-slate-500">Fusion:</span><span class="text-slate-200">Reciprocal Rank Fusion (k=60)</span></div>
+            <div class="flex justify-between"><span class="text-slate-500">Lexical:</span><span class="text-slate-200">In-Memory BM25 Okapi</span></div>
+            <div class="flex justify-between"><span class="text-slate-500">Sanitization:</span><span class="text-amber-400">Prompt-Injection Guard</span></div>
+          </div>
+        </div>
+
+        <!-- SERVICE 4: 8-Agent Parallel LangGraph DAG -->
+        <div class="bg-[#121929] border border-slate-800/90 hover:border-purple-500/40 rounded-xl p-4 transition-all shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2.5">
+              <div class="h-8 w-8 rounded-lg bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400">
+                <i class="fa-solid fa-diagram-project text-sm"></i>
+              </div>
+              <div>
+                <h4 class="text-xs font-bold text-white font-mono">8-Agent Parallel DAG</h4>
+                <span class="text-[10px] text-slate-500">LangGraph + LangSmith</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 text-[11px] font-mono text-purple-400 bg-purple-950/40 px-2 py-0.5 rounded border border-purple-500/20">
+              <span class="relative flex h-1.5 w-1.5">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-400 opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-1.5 w-1.5 bg-purple-500"></span>
+              </span>
+              <span>8 Agents</span>
+            </div>
+          </div>
+          <div class="space-y-1.5 text-[11px] font-mono text-slate-300 pt-1.5 border-t border-slate-800/70">
+            <div class="flex justify-between"><span class="text-slate-500">Parallel:</span><span class="text-slate-200">Economic || Policy Research</span></div>
+            <div class="flex justify-between"><span class="text-slate-500">Audit:</span><span class="text-slate-200">Contradiction &amp; Citation Gate</span></div>
+            <div class="flex justify-between"><span class="text-slate-500">LLM Engine:</span><span class="text-purple-400">Gemini Flash Failover</span></div>
+          </div>
+        </div>
+
       </div>
 
-      <div class="bg-[#121929] border border-slate-800 rounded-xl p-4 space-y-2">
+      <!-- Enterprise MCP Mesh Bar -->
+      <div class="bg-[#121929] border border-slate-800/90 rounded-xl p-4 space-y-2.5">
         <div class="flex items-center justify-between text-xs">
-          <span class="font-semibold text-white">Connected MCP Tool Servers</span>
-          <span id="mcpMeshBadge" class="text-[11px] font-mono text-emerald-400">3 Servers &bull; 9 Tools</span>
+          <div class="flex items-center gap-2">
+            <i class="fa-solid fa-plug-circle-check text-emerald-400"></i>
+            <span class="font-semibold text-white font-mono">Enterprise MCP Mesh (stdio JSON-RPC)</span>
+          </div>
+          <span id="mcpMeshBadge" class="text-[11px] font-mono text-emerald-400 bg-emerald-950/40 px-2 py-0.5 rounded border border-emerald-500/20">3 Servers &bull; 9 Tools</span>
         </div>
         <div id="mcpServerList" class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[10px] font-mono text-slate-300">
           <div class="bg-slate-900/70 px-2.5 py-1.5 rounded border border-slate-800">economic-knowledge-mcp</div>
@@ -436,8 +543,12 @@
         </div>
       </div>
 
-      <div class="flex justify-end pt-2">
-        <button onclick="toggleSystemModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-medium cursor-pointer">
+      <div class="flex items-center justify-between pt-2 border-t border-slate-800 text-xs text-slate-400 font-mono">
+        <span class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span>Environment: Docker-Ready Cloud Native</span>
+        </span>
+        <button onclick="toggleSystemModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-sans font-medium cursor-pointer">
           Close
         </button>
       </div>
