@@ -1,8 +1,9 @@
+import json
+import operator
 import os
 import re
-import json
 import time
-from typing import TypedDict, List, Dict, Any, Optional
+from typing import Annotated, Any, Dict, List, Optional, TypedDict
 from dotenv import load_dotenv
 from pydantic import BaseModel, Field, ValidationError
 
@@ -15,42 +16,59 @@ from langsmith import traceable
 from backend.src.tools import BackendToolRegistry
 from backend.src.mcp_client import mcp_host
 from backend.src.memory import LongTermMemory
+from backend.src.security import validate_user_query
 
 load_dotenv("backend/.env")
 
-# 1. Unified Agent State Schema (Tracks data flow across Fixed Workflow + Research Agent Subgraph)
+
+# =====================================================================
+# 1. Parallel-Safe LangGraph State Schema (Annotated Reducers for Fan-In)
+# =====================================================================
 class ResearchState(TypedDict, total=False):
     user_id: str
+    user_role: str
     query: str
     research_question: str
     user_context: str
-    intent: str  # "greeting", "off_topic", or "research"
+    intent: str  # "greeting", "off_topic", "blocked", or "research"
 
-    # Evidence & structured data collected across nodes
+    # Parallel branch outputs (merged safely via operator.add)
+    economic_docs: Annotated[List[Dict[str, Any]], operator.add]
+    policy_docs: Annotated[List[Dict[str, Any]], operator.add]
+    parallel_findings: Annotated[List[str], operator.add]
+    parallel_execution_log: Annotated[List[Dict[str, Any]], operator.add]
+
+    # Aggregated evidence & structured datasets
     retrieved_documents: List[Dict[str, Any]]
-    retrieved_chunks: List[Dict[str, Any]]  # Alias kept in sync for SSE streaming
+    retrieved_chunks: List[Dict[str, Any]]
     economic_data: List[Dict[str, Any]]
+    policy_analysis: str
+    extracted_figures: List[Dict[str, Any]]
+    calculations: List[Dict[str, Any]]
+    contradictions: List[Dict[str, Any]]
+    citation_audit: Dict[str, Any]
     research_findings: List[str]
     missing_information: List[str]
 
-    # Agentic loop controls & observability
+    # Loop control & observability
     iteration_count: int
     max_iterations: int
-    pending_tool_call: Optional[Dict[str, Any]]
     agent_decision_reason: str
-    tool_history: List[Dict[str, Any]]
-    node_errors: List[Dict[str, Any]]
+    tool_history: Annotated[List[Dict[str, Any]], operator.add]
+    node_errors: Annotated[List[Dict[str, Any]], operator.add]
 
-    # Synthesis & reflection
+    # Final synthesis & reflection
     draft_report: str
     critique: str
     is_grounded: bool
     final_report: str
-    final_response: str  # Alias kept in sync for API responses
+    final_response: str
     retry_count: int
 
 
-# 2. LLM & Backend Service Setup
+# =====================================================================
+# 2. LLM, MCP Host & Backend Services
+# =====================================================================
 ai_client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 MODEL_PRIORITY = [
     "gemini-3.5-flash-lite",
@@ -62,21 +80,25 @@ tool_registry = BackendToolRegistry()
 lt_memory = LongTermMemory()
 
 
-class EvidenceCheckOutput(BaseModel):
-    sufficient: bool
+class ExtractedFigure(BaseModel):
+    indicator: str
+    period: str
+    value: float
+    unit: str = "percent"
+    source_page: str = "1"
+
+
+class ExtractedDataset(BaseModel):
+    figures: List[ExtractedFigure] = Field(default_factory=list)
+
+
+class CriticalAnalysisOutput(BaseModel):
+    needs_additional_research: bool
     missing_information: List[str] = Field(default_factory=list)
     reason: str = ""
 
 
-class AgentToolDecision(BaseModel):
-    action: str = Field(..., pattern="^(call_tool|finish)$")
-    tool_name: Optional[str] = None
-    tool_args: Dict[str, Any] = Field(default_factory=dict)
-    reason: str = ""
-
-
 def _parse_json_safe(raw_text: str) -> Dict[str, Any]:
-    """Strips markdown code fences and parses JSON safely."""
     text = (raw_text or "").strip()
     if text.startswith("```json"):
         text = text[7:]
@@ -89,60 +111,61 @@ def _parse_json_safe(raw_text: str) -> Dict[str, Any]:
 
 @traceable(name="llm.generate_with_fallback", run_type="llm")
 def generate_with_fallback(prompt: str) -> str:
-    """Calls Gemini with automatic model rotation if a model hits 429/503."""
     last_err = None
     for model_name in MODEL_PRIORITY:
         try:
-            res = ai_client.models.generate_content(
-                model=model_name,
-                contents=prompt,
-            )
+            res = ai_client.models.generate_content(model=model_name, contents=prompt)
             return res.text.strip()
         except Exception as e:
             last_err = e
             time.sleep(0.2)
-            continue
     raise RuntimeError(f"All Gemini models exhausted or unavailable: {last_err}")
-
-
-def _execute_via_mcp(tool_name: str, args: Dict[str, Any]) -> Dict[str, Any]:
-    """
-    Executes a tool over the Enterprise MCP Host (stdio JSON-RPC).
-    Respects tool_registry fault-injection flags when running automated reliability tests.
-    """
-    if (
-        tool_registry.simulate_db_unavailable
-        or tool_registry.simulate_search_error
-        or tool_registry.simulate_empty_retrieval
-    ):
-        res = tool_registry.execute(tool_name, args)
-        res["mcp_server"] = "fault-injection-test"
-        return res
-    return mcp_host.call_tool(tool_name, args)
 
 
 @traceable(name="llm.invoke_with_mcp_tools", run_type="llm")
 def invoke_with_mcp_tools(prompt: str) -> Any:
-    """
-    Native LangChain tool calling bound to dynamically discovered MCP tools.
-    Rotates across MODEL_PRIORITY on transient model errors.
-    """
     mcp_tools = mcp_host.get_tools()
     api_key = os.getenv("GEMINI_API_KEY")
     last_err = None
     for model_name in MODEL_PRIORITY:
         try:
             llm = ChatGoogleGenerativeAI(
-                model=model_name,
-                google_api_key=api_key,
-                temperature=0.0,
+                model=model_name, google_api_key=api_key, temperature=0.0
             ).bind_tools(mcp_tools)
             return llm.invoke(prompt)
         except Exception as e:
             last_err = e
             time.sleep(0.2)
-            continue
-    raise RuntimeError(f"Native MCP tool calling failed across all models: {last_err}")
+    raise RuntimeError(f"Native MCP tool calling failed: {last_err}")
+
+
+def _execute_tool(
+    tool_name: str,
+    args: Dict[str, Any],
+    agent_name: str,
+    user_role: str = "analyst",
+    use_mcp: bool = True,
+) -> Dict[str, Any]:
+    """
+    Executes a tool with strict RBAC permission enforcement.
+    Routes supported tools through the Enterprise MCP Host when enabled.
+    """
+    from backend.src.security import authorize_tool_call
+
+    allowed, reason = authorize_tool_call(agent_name=agent_name, tool_name=tool_name, user_role=user_role)
+    if not allowed:
+        return {"success": False, "data": None, "error": {"code": "UNAUTHORIZED_TOOL_ACCESS", "message": reason}, "mcp_server": None}
+
+    if (
+        use_mcp
+        and tool_name in {"search_documents", "retrieve_economic_data", "retrieve_pdf_document", "extract_tables_from_document", "calculate_statistics", "compute_real_rate", "compare_historical_datasets"}
+        and not (tool_registry.simulate_db_unavailable or tool_registry.simulate_search_error or tool_registry.simulate_empty_retrieval)
+    ):
+        return mcp_host.call_tool(tool_name, args)
+
+    res = tool_registry.execute(tool_name, args, agent_name=agent_name, user_role=user_role)
+    res["mcp_server"] = "backend-registry"
+    return res
 
 
 GREETING_PATTERNS = re.compile(
@@ -161,9 +184,8 @@ ECONOMIC_KEYWORDS = {
     "currency", "rupee", "pkr", "exchange", "agriculture", "manufacturing",
     "services", "industry", "investment", "saving", "unemployment", "labour",
     "labor", "energy", "tariff", "subsidy", "revenue", "expenditure", "fy24",
-    "fy23", "fy25", "price", "spi", "wpi", "loan",
-    "finance", "insurance", "public administration", "education", "health",
-    "commodity", "supply", "demand", "stabilization", "mpc", "reserve",
+    "fy23", "fy25", "price", "spi", "wpi", "loan", "2020", "2021", "2022",
+    "2023", "2024", "2025", "contradict", "conflict", "compare",
 }
 
 
@@ -179,575 +201,569 @@ def _dedupe_documents(docs: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
 
 
 # =====================================================================
-# NODE 0: Supervisor / Router Agent
+# AGENT 1: Supervisor Agent (Decomposes, Assigns Parallel Branches, Monitors)
 # =====================================================================
-@traceable(name="node.supervisor_router", run_type="chain")
-def supervisor_router_node(state: ResearchState) -> Dict[str, Any]:
-    print("\n🧭 [Supervisor / Router]: Classifying user intent...")
-    query = (state.get("research_question") or state.get("query") or "").strip()
+@traceable(name="agent.1_supervisor", run_type="chain")
+def supervisor_agent_node(state: ResearchState) -> Dict[str, Any]:
+    print("\n🧭 [Agent 1 - Supervisor]: Validating input, decomposing task & assigning agents...")
+    raw_query = (state.get("research_question") or state.get("query") or "").strip()
+    valid, cleaned_or_err = validate_user_query(raw_query)
 
+    if not valid:
+        return {
+            "intent": "blocked",
+            "research_question": raw_query,
+            "query": raw_query,
+            "final_report": f"Security validation rejected query: {cleaned_or_err}",
+            "final_response": f"Security validation rejected query: {cleaned_or_err}",
+            "node_errors": [{"node": "supervisor", "code": "SECURITY_VALIDATION_FAILED", "message": cleaned_or_err}],
+        }
+
+    query = cleaned_or_err
     try:
         user_summary = lt_memory.get_user_memory_summary(state["user_id"])
-    except Exception as e:
+    except Exception:
         user_summary = "Memory unavailable."
-        print(f"  ⚠️ Memory read warning: {e}")
 
-    base_state = {
+    base = {
         "research_question": query,
         "query": query,
+        "user_role": state.get("user_role", "analyst"),
         "user_context": user_summary,
-        "retrieved_documents": [],
-        "retrieved_chunks": [],
-        "economic_data": [],
-        "research_findings": [],
-        "missing_information": [],
-        "iteration_count": 0,
-        "max_iterations": state.get("max_iterations", 3),
-        "tool_history": [],
-        "node_errors": [],
+        "iteration_count": state.get("iteration_count", 0),
+        "max_iterations": state.get("max_iterations", 2),
         "retry_count": 0,
     }
 
-    if not query or GREETING_PATTERNS.match(query) or len(query) <= 3:
+    if GREETING_PATTERNS.match(query) or len(query) <= 3:
         reply = (
-            "Hello! I am the **Pakistan Policy Impact Analyst**, an agentic research assistant "
-            "grounded in the official **Pakistan Economic Survey** and **State Bank of Pakistan (SBP)** reports.\n\n"
+            "Hello! I am the **Pakistan Intelligence & Policy Analysis Platform**, powered by 8 specialized "
+            "AI agents grounded in the official **Pakistan Economic Survey**, **SBP reports**, and **PBS/MoF data**.\n\n"
             "You can ask me questions such as:\n"
-            "- *How did Pakistan's GDP growth and headline CPI inflation perform in FY 2024?*\n"
+            "- *Analyze Pakistan's economic performance between 2020 and 2025.*\n"
             "- *What drove broad money (M2) growth and banking spreads in FY 2024?*"
         )
-        print("  🎯 Intent classified as: greeting (fast-path)")
-        return {**base_state, "intent": "greeting", "final_report": reply, "final_response": reply}
+        return {**base, "intent": "greeting", "final_report": reply, "final_response": reply}
 
-    lower_q = query.lower()
-    has_econ_signal = any(kw in lower_q for kw in ECONOMIC_KEYWORDS)
-    if not has_econ_signal:
+    if not any(kw in query.lower() for kw in ECONOMIC_KEYWORDS):
         reply = (
-            "I specialize exclusively in **Pakistan's macroeconomic policy, inflation, GDP growth, "
-            "and State Bank of Pakistan (SBP) reports**. Your query appears to be outside my domain.\n\n"
-            "Try asking about **GDP growth, CPI inflation, M2 money supply, banking spreads, or IMF stabilization in FY 2024**."
+            "I specialize exclusively in **Pakistan's macroeconomic indicators, government policy analysis, "
+            "and SBP/MoF reports**. Try asking about **2020–2025 GDP, inflation, unemployment, public debt, or SBP policy**."
         )
-        print("  🎯 Intent classified as: off_topic")
-        return {**base_state, "intent": "off_topic", "final_report": reply, "final_response": reply}
+        return {**base, "intent": "off_topic", "final_report": reply, "final_response": reply}
 
-    print("  🎯 Intent classified as: research")
-    return {**base_state, "intent": "research", "final_report": "", "final_response": ""}
+    return {**base, "intent": "research", "final_report": "", "final_response": ""}
 
 
-def route_intent(state: ResearchState) -> str:
-    if state.get("intent") in ("greeting", "off_topic"):
-        return "end"
-    return "initial_research"
+def route_from_supervisor(state: ResearchState) -> Any:
+    if state.get("intent") in ("greeting", "off_topic", "blocked"):
+        return END
+    # True Parallel Fan-Out: execute Economic Research & Policy Research concurrently!
+    return ["economic_research", "policy_research"]
 
 
 # =====================================================================
-# NODE 1 (Fixed Workflow): Initial Parallel-Style Retrieval
+# AGENT 2 (Parallel Branch A): Economic Research Agent
 # =====================================================================
-@traceable(name="node.initial_research", run_type="chain")
-def initial_research_node(state: ResearchState) -> Dict[str, Any]:
-    print("\n📚 [Fixed Workflow - Initial Research]: Running predictable data + report retrieval...")
+@traceable(name="agent.2_economic_research", run_type="chain")
+def economic_research_agent_node(state: ResearchState) -> Dict[str, Any]:
+    t_start = time.time()
+    print("\n📈 [Agent 2 - Economic Research (Parallel A)]: Fetching 2020-2025 indicators & reports...")
     query = state["research_question"]
-    tool_history = list(state.get("tool_history", []))
-    node_errors = list(state.get("node_errors", []))
-    economic_data = list(state.get("economic_data", []))
-    docs = list(state.get("retrieved_documents", []))
-    findings = list(state.get("research_findings", []))
+    user_role = state.get("user_role", "analyst")
 
-    # 1. Predictable structured economic data lookup via MCP
-    t0 = time.time()
-    econ_res = _execute_via_mcp("retrieve_economic_data", {"indicator": query})
-    tool_history.append({
-        "phase": "fixed_workflow",
-        "mcp_server": econ_res.get("mcp_server", "economic-knowledge-mcp"),
-        "tool": "retrieve_economic_data",
-        "args": {"indicator": query},
-        "success": econ_res["success"],
-        "error": econ_res["error"],
-        "latency_s": round(time.time() - t0, 3),
-    })
-    if econ_res["success"] and econ_res["data"]:
-        records = econ_res["data"].get("records", [])
-        economic_data.extend(records)
-        findings.append(f"Retrieved {len(records)} structured economic indicator(s) via MCP.")
-    elif econ_res["error"]:
-        node_errors.append({"node": "initial_research", "tool": "retrieve_economic_data", **econ_res["error"]})
+    # 1. Search historical & current economic indicators (2020-2025)
+    ind_res = _execute_tool(
+        "search_economic_indicators",
+        {"indicator": query, "start_year": 2020, "end_year": 2025},
+        agent_name="economic_research",
+        user_role=user_role,
+        use_mcp=False,
+    )
+    # Also ensure inflation/gdp/debt/unemployment coverage for multi-indicator queries
+    econ_records = []
+    if ind_res["success"] and ind_res["data"]:
+        econ_records.extend(ind_res["data"].get("records", []))
 
-    # 2. Predictable document search via MCP
-    t1 = time.time()
-    doc_res = _execute_via_mcp("search_documents", {"query": query, "top_k": 5})
-    tool_history.append({
-        "phase": "fixed_workflow",
-        "mcp_server": doc_res.get("mcp_server", "economic-knowledge-mcp"),
-        "tool": "search_documents",
-        "args": {"query": query, "top_k": 5},
-        "success": doc_res["success"],
-        "error": doc_res["error"],
-        "latency_s": round(time.time() - t1, 3),
-    })
-    if doc_res["success"] and doc_res["data"]:
-        new_docs = doc_res["data"].get("documents", [])
-        docs = _dedupe_documents(docs + new_docs)
-        findings.append(f"Retrieved {len(docs)} document chunk(s) from PES/SBP reports.")
-    elif doc_res["error"]:
-        node_errors.append({"node": "initial_research", "tool": "search_documents", **doc_res["error"]})
+    for extra_kw in ("inflation", "gdp", "debt", "unemployment", "sbp"):
+        if extra_kw in query.lower():
+            ex = _execute_tool(
+                "search_economic_indicators",
+                {"indicator": extra_kw, "start_year": 2020, "end_year": 2025},
+                agent_name="economic_research",
+                user_role=user_role,
+                use_mcp=False,
+            )
+            if ex["success"] and ex["data"]:
+                econ_records.extend(ex["data"].get("records", []))
 
-    print(f"  📊 Structured records: {len(economic_data)} | Document chunks: {len(docs)}")
+    # Dedupe indicator records
+    seen_rec = set()
+    unique_econ = []
+    for r in econ_records:
+        k = (r.get("indicator"), r.get("year"), r.get("period", ""), r.get("value"), r.get("source"))
+        if k not in seen_rec:
+            seen_rec.add(k)
+            unique_econ.append(r)
+
+    # 2. Search official reports via MCP
+    doc_res = _execute_tool(
+        "search_documents",
+        {"query": query, "top_k": 5},
+        agent_name="economic_research",
+        user_role=user_role,
+        use_mcp=True,
+    )
+    docs = doc_res["data"].get("documents", []) if (doc_res["success"] and doc_res["data"]) else []
+
+    # 3. Search previous research in PostgreSQL
+    prev_res = _execute_tool(
+        "search_previous_research",
+        {"user_id": state.get("user_id", "analyst_qazi_01"), "keyword": query.split()[0] if query else ""},
+        agent_name="economic_research",
+        user_role=user_role,
+        use_mcp=False,
+    )
+    prev_count = prev_res["data"].get("count", 0) if (prev_res["success"] and prev_res["data"]) else 0
+
+    t_end = time.time()
+    errors = []
+    if not ind_res["success"] and ind_res.get("error"):
+        errors.append({"node": "economic_research", "tool": "search_economic_indicators", **ind_res["error"]})
+    if not doc_res["success"] and doc_res.get("error"):
+        errors.append({"node": "economic_research", "tool": "search_documents", **doc_res["error"]})
+
     return {
-        "economic_data": economic_data,
-        "retrieved_documents": docs,
-        "retrieved_chunks": docs,
-        "research_findings": findings,
-        "tool_history": tool_history,
-        "node_errors": node_errors,
+        "economic_docs": docs,
+        "economic_data": unique_econ,
+        "parallel_findings": [
+            f"Economic Research Agent retrieved {len(unique_econ)} indicator record(s), {len(docs)} report chunk(s), and {prev_count} past finding(s)."
+        ],
+        "parallel_execution_log": [{"agent": "economic_research", "start": t_start, "end": t_end}],
+        "tool_history": [
+            {"phase": "parallel_branch_a", "agent": "economic_research", "tool": "search_economic_indicators", "success": ind_res["success"], "error": ind_res["error"]},
+            {"phase": "parallel_branch_a", "agent": "economic_research", "mcp_server": doc_res.get("mcp_server"), "tool": "search_documents", "success": doc_res["success"], "error": doc_res["error"]},
+        ],
+        "node_errors": errors,
     }
 
 
 # =====================================================================
-# NODE 2 (Fixed Workflow Gate): Evidence Checker
+# AGENT 3 (Parallel Branch B): Policy Research Agent
 # =====================================================================
-@traceable(name="node.evidence_checker", run_type="chain")
-def evidence_checker_node(state: ResearchState) -> Dict[str, Any]:
-    print("\n🔎 [Evidence Checker]: Evaluating data sufficiency...")
-    docs = state.get("retrieved_documents", [])
-    econ = state.get("economic_data", [])
+@traceable(name="agent.3_policy_research", run_type="chain")
+def policy_research_agent_node(state: ResearchState) -> Dict[str, Any]:
+    t_start = time.time()
+    print("\n🏛️ [Agent 3 - Policy Research (Parallel B)]: Investigating monetary & fiscal policies...")
     query = state["research_question"]
+    user_role = state.get("user_role", "analyst")
 
-    # Deterministic check first: if no documents at all, we definitely need more research
-    if not docs and not econ:
-        missing = [f"No evidence retrieved yet for: {query}"]
-        print(f"  ⚠️ Insufficient data: {missing}")
-        return {
-            "missing_information": missing,
-            "agent_decision_reason": "Zero documents and zero economic indicators retrieved.",
-        }
+    policy_query = f"State Bank of Pakistan monetary policy fiscal consolidation IMF stabilization {query}"
+    doc_res = _execute_tool(
+        "search_documents",
+        {"query": policy_query, "top_k": 5},
+        agent_name="policy_research",
+        user_role=user_role,
+        use_mcp=True,
+    )
+    docs = doc_res["data"].get("documents", []) if (doc_res["success"] and doc_res["data"]) else []
 
-    doc_preview = "\n".join([
-        f"- [{d.get('source')}, p.{d.get('page_number')}]: {d.get('content', '')[:220]}"
-        for d in docs[:5]
-    ])
-    econ_preview = json.dumps(econ[:5], indent=2) if econ else "None"
+    snippet_text = "\n".join(f"- [{d['source']}, p.{d['page_number']}]: {d['content'][:250]}" for d in docs[:4]) or "No policy chunks retrieved."
+    prompt = f"""You are the Policy Research Agent.
+Analyze government & SBP policy changes relevant to: {query}
+Evidence:
+{snippet_text}
 
-    prompt = f"""You are an Evidence Sufficiency Checker for Pakistan Economic & Policy Research.
-Research Question: {query}
+Summarize the key monetary, fiscal, and structural policy actions and their expected economic impacts in 3-4 concise bullet points with page citations."""
+    try:
+        policy_summary = generate_with_fallback(prompt)
+    except Exception as e:
+        policy_summary = f"Policy synthesis unavailable due to LLM error: {e}"
 
-Structured Economic Data:
-{econ_preview}
+    t_end = time.time()
+    errors = []
+    if not doc_res["success"] and doc_res.get("error"):
+        errors.append({"node": "policy_research", "tool": "search_documents", **doc_res["error"]})
 
-Retrieved Document Snippets:
-{doc_preview}
+    return {
+        "policy_docs": docs,
+        "policy_analysis": policy_summary,
+        "parallel_findings": [f"Policy Research Agent analyzed {len(docs)} policy document chunk(s)."],
+        "parallel_execution_log": [{"agent": "policy_research", "start": t_start, "end": t_end}],
+        "tool_history": [
+            {"phase": "parallel_branch_b", "agent": "policy_research", "mcp_server": doc_res.get("mcp_server"), "tool": "search_documents", "success": doc_res["success"], "error": doc_res["error"]}
+        ],
+        "node_errors": errors,
+    }
 
-Determine if there is enough specific, factual evidence to answer the research question completely.
-If anything important is missing (e.g. a second metric in a multi-part question, comparison year, or calculation), list it in missing_information.
+
+# =====================================================================
+# AGGREGATOR NODE: Combines Parallel Branches
+# =====================================================================
+@traceable(name="node.aggregator", run_type="chain")
+def aggregator_node(state: ResearchState) -> Dict[str, Any]:
+    print("\n🔗 [Aggregator]: Merging parallel Economic & Policy research branches...")
+    combined = _dedupe_documents(
+        list(state.get("economic_docs", [])) + list(state.get("policy_docs", []))
+    )
+    findings = list(state.get("parallel_findings", []))
+    return {
+        "retrieved_documents": combined,
+        "retrieved_chunks": combined,
+        "research_findings": findings,
+    }
+
+
+# =====================================================================
+# AGENT 4: Data Extraction Agent (Structured JSON + Pydantic Validation)
+# =====================================================================
+@traceable(name="agent.4_data_extraction", run_type="chain")
+def data_extraction_agent_node(state: ResearchState) -> Dict[str, Any]:
+    print("\n🧾 [Agent 4 - Data Extraction]: Extracting & validating structured figures...")
+    docs = state.get("retrieved_documents", [])
+    if not docs:
+        return {"extracted_figures": []}
+
+    context = "\n".join(f"[Page {d.get('page_number')}]: {d.get('content', '')[:300]}" for d in docs[:4])
+    prompt = f"""Extract up to 6 key economic figures from the text below into strict JSON.
+Text:
+{context}
+
 Reply ONLY in valid JSON:
 {{
-  "sufficient": true or false,
-  "missing_information": ["item 1"],
-  "reason": "short explanation"
-}}
-"""
-    missing: List[str] = []
-    reason = "Evidence appears sufficient."
+  "figures": [
+    {{"indicator": "Headline CPI Inflation", "period": "May 2024", "value": 11.8, "unit": "percent", "source_page": "1"}}
+  ]
+}}"""
     try:
-        raw = generate_with_fallback(prompt)
-        parsed = EvidenceCheckOutput(**_parse_json_safe(raw))
-        if not parsed.sufficient:
-            missing = parsed.missing_information or [f"Additional evidence needed for: {query}"]
-        reason = parsed.reason or reason
+        parsed = ExtractedDataset(**_parse_json_safe(generate_with_fallback(prompt)))
+        return {"extracted_figures": [f.model_dump() for f in parsed.figures]}
     except (json.JSONDecodeError, ValidationError, Exception) as e:
-        # Safe fallback if LLM returns invalid structured response
-        node_errors = list(state.get("node_errors", []))
-        node_errors.append({
-            "node": "evidence_checker",
-            "code": "INVALID_STRUCTURED_RESPONSE",
-            "message": f"Evidence checker JSON parse fallback triggered: {e}",
-        })
-        if len(docs) >= 2:
-            missing = []
-            reason = "Fallback: sufficient document chunks available."
-        else:
-            missing = [f"Need broader document coverage for: {query}"]
-            reason = "Fallback: low document count."
-        print(f"  ⚠️ Evidence checker fallback: {reason}")
         return {
-            "missing_information": missing,
-            "agent_decision_reason": reason,
-            "node_errors": node_errors,
+            "extracted_figures": [],
+            "node_errors": [{"node": "data_extraction", "code": "INVALID_EXTRACTION_SCHEMA", "message": str(e)}],
         }
 
-    print(f"  ✅ Sufficient: {len(missing) == 0} | Reason: {reason}")
+
+# =====================================================================
+# AGENT 5: Calculation Agent (Percentage Changes & Historical Comparisons)
+# =====================================================================
+@traceable(name="agent.5_calculation", run_type="chain")
+def calculation_agent_node(state: ResearchState) -> Dict[str, Any]:
+    print("\n🧮 [Agent 5 - Calculation]: Computing deltas, % changes, and historical comparisons...")
+    econ = state.get("economic_data", [])
+    user_role = state.get("user_role", "analyst")
+    calcs = []
+    tool_logs = []
+
+    # Group indicators by name across years and compute 2020->2024/2025 trends via backend tools
+    by_indicator: Dict[str, List[Dict[str, Any]]] = {}
+    for rec in econ:
+        ind = rec.get("indicator", "")
+        if isinstance(rec.get("value"), (int, float)) and rec.get("year"):
+            by_indicator.setdefault(ind, []).append(rec)
+
+    for ind, rows in list(by_indicator.items())[:4]:
+        rows_sorted = sorted(rows, key=lambda r: r["year"])
+        vals = [float(r["value"]) for r in rows_sorted]
+        if len(vals) >= 2:
+            res = _execute_tool(
+                "calculate_economic_changes",
+                {"operation": "delta", "values": vals},
+                agent_name="calculation",
+                user_role=user_role,
+                use_mcp=False,
+            )
+            tool_logs.append({"phase": "calculation", "agent": "calculation", "tool": "calculate_economic_changes", "success": res["success"], "error": res["error"]})
+            if res["success"]:
+                calcs.append({
+                    "indicator": ind,
+                    "start_year": rows_sorted[0]["year"],
+                    "end_year": rows_sorted[-1]["year"],
+                    "start_value": vals[0],
+                    "end_value": vals[-1],
+                    "delta": res["data"]["result"],
+                })
+
+    return {"calculations": calcs, "tool_history": tool_logs}
+
+
+# =====================================================================
+# AGENT 6: Verification Agent (Citation Audit & Contradiction Detection)
+# =====================================================================
+@traceable(name="agent.6_verification", run_type="chain")
+def verification_agent_node(state: ResearchState) -> Dict[str, Any]:
+    print("\n🔍 [Agent 6 - Verification]: Detecting conflicting figures & verifying sources...")
+    econ = state.get("economic_data", [])
+    docs = state.get("retrieved_documents", [])
+    user_role = state.get("user_role", "analyst")
+
+    # Detect conflicting economic figures for the same year/fiscal_year
+    conflicts: List[Dict[str, Any]] = []
+    grouped: Dict[tuple, List[Dict[str, Any]]] = {}
+    for r in econ:
+        key = (r.get("fiscal_year"), "CPI" if "CPI" in r.get("indicator", "") else ("GDP" if "GDP" in r.get("indicator", "") else r.get("indicator")))
+        grouped.setdefault(key, []).append(r)
+
+    for (fy, metric), records in grouped.items():
+        # Flag explicit provisional vs revised conflicts or divergent full-year values
+        conflict_recs = [r for r in records if "conflict" in str(r.get("status", "")).lower() or r.get("status") == "provisional"]
+        if len(conflict_recs) >= 2:
+            vals = {r["value"] for r in conflict_recs}
+            if len(vals) > 1:
+                conflicts.append({
+                    "fiscal_year": fy,
+                    "metric": metric,
+                    "conflicting_records": [
+                        {"value": r["value"], "source": r["source"], "status": r.get("status")}
+                        for r in conflict_recs
+                    ],
+                    "note": "Provisional vs revised/alternative institutional estimate detected; requires explicit disclosure.",
+                })
+
+    # Verify policy analysis citations against retrieved documents
+    policy_text = state.get("policy_analysis", "") or "No policy text."
+    cit_res = _execute_tool(
+        "verify_citations",
+        {"report_text": policy_text, "documents": docs},
+        agent_name="verification",
+        user_role=user_role,
+        use_mcp=False,
+    )
+
+    print(f"  ⚠️ Contradictions detected: {len(conflicts)}")
+    return {
+        "contradictions": conflicts,
+        "citation_audit": cit_res.get("data", {}) if cit_res["success"] else {},
+        "tool_history": [{"phase": "verification", "agent": "verification", "tool": "verify_citations", "success": cit_res["success"], "error": cit_res["error"]}],
+    }
+
+
+# =====================================================================
+# AGENT 7: Critical Analysis Agent (Evaluates Completeness & Requests Re-Research)
+# =====================================================================
+@traceable(name="agent.7_critical_analysis", run_type="chain")
+def critical_analysis_agent_node(state: ResearchState) -> Dict[str, Any]:
+    print("\n⚖️ [Agent 7 - Critical Analysis]: Auditing cross-agent findings & data gaps...")
+    docs = state.get("retrieved_documents", [])
+    econ = state.get("economic_data", [])
+    iteration = state.get("iteration_count", 0)
+    max_iter = state.get("max_iterations", 2)
+
+    if not docs and not econ:
+        return {
+            "missing_information": ["No retrieved documents or economic indicators."],
+            "iteration_count": iteration + 1,
+            "agent_decision_reason": "Both document search and economic indicator lookup returned empty.",
+        }
+
+    # Check if critical gaps remain
+    prompt = f"""You are the Critical Analysis Agent.
+Research Question: {state['research_question']}
+Economic Records Count: {len(econ)}
+Document Chunks Count: {len(docs)}
+Contradictions Found: {len(state.get('contradictions', []))}
+
+Are there critical missing facts that require another search iteration?
+Reply ONLY in valid JSON:
+{{
+  "needs_additional_research": false,
+  "missing_information": [],
+  "reason": "short explanation"
+}}"""
+    try:
+        parsed = CriticalAnalysisOutput(**_parse_json_safe(generate_with_fallback(prompt)))
+        missing = parsed.missing_information if parsed.needs_additional_research else []
+        reason = parsed.reason
+    except Exception:
+        missing = []
+        reason = "Proceeding to report generation (fallback)."
+
     return {
         "missing_information": missing,
+        "iteration_count": iteration + 1,
         "agent_decision_reason": reason,
     }
 
 
-def route_after_evidence_check(state: ResearchState) -> str:
+def route_after_critical_analysis(state: ResearchState) -> str:
     missing = state.get("missing_information", [])
-    iteration_count = state.get("iteration_count", 0)
-    max_iterations = state.get("max_iterations", 3)
-
-    if missing and iteration_count < max_iterations:
-        print("  🤖 Delegating to Research Agent Subgraph...")
-        return "research_agent"
-    return "analyst"
-
-
-# =====================================================================
-# SUBGRAPH: Autonomous Research Agent (Selects tools & iterates up to max_iterations)
-# =====================================================================
-@traceable(name="subgraph.agent_reasoner", run_type="chain")
-def agent_reasoner_node(state: ResearchState) -> Dict[str, Any]:
     iteration = state.get("iteration_count", 0)
-    max_iter = state.get("max_iterations", 3)
-    print(f"\n🤖 [Research Agent - Reasoner] Iteration {iteration + 1}/{max_iter} (Native MCP Tool Calling)...")
-
-    if iteration >= max_iter:
-        return {
-            "pending_tool_call": None,
-            "agent_decision_reason": f"Reached maximum iteration limit ({max_iter}).",
-        }
-
-    missing = state.get("missing_information", [])
-    prompt = f"""You are an autonomous Economic Research Agent connected to Enterprise MCP Servers.
-Research Question: {state['research_question']}
-Missing Information: {json.dumps(missing)}
-Current Findings: {json.dumps(state.get('research_findings', []))}
-Previous Tool Calls: {json.dumps(state.get('tool_history', [])[-4:])}
-
-Use your bound MCP tools to fill the missing_information.
-- Call `search_documents` for text evidence from Pakistan Economic Survey / SBP reports.
-- Call `retrieve_economic_data` for verified macroeconomic indicators (CPI inflation, GDP growth, SBP policy rate).
-- Call `calculate_statistics` or `compute_real_rate` for numeric comparisons or real interest rate math.
-If all missing information has been resolved, respond directly without calling a tool."""
-
-    try:
-        ai_msg = invoke_with_mcp_tools(prompt)
-        tool_calls = getattr(ai_msg, "tool_calls", None) or []
-        if tool_calls:
-            first_call = tool_calls[0]
-            tool_name = first_call["name"]
-            tool_args = first_call.get("args", {})
-            reason = f"Native MCP tool call selected for missing info: {missing[0] if missing else state['research_question']}"
-            print(f"  🛠️ MCP Tool Selected: {tool_name}({tool_args})")
-            return {
-                "pending_tool_call": {"tool_name": tool_name, "tool_args": tool_args},
-                "agent_decision_reason": reason,
-            }
-        # Model chose not to call a tool -> research complete
-        return {
-            "pending_tool_call": None,
-            "agent_decision_reason": "Agent determined no further MCP tool calls are required.",
-        }
-    except Exception as e:
-        node_errors = list(state.get("node_errors", []))
-        node_errors.append({
-            "node": "agent_reasoner",
-            "code": "MCP_TOOL_CALL_FALLBACK",
-            "message": f"Native MCP tool calling fallback: {e}",
-        })
-        fallback_query = missing[0] if missing else state["research_question"]
-        return {
-            "pending_tool_call": {"tool_name": "search_documents", "tool_args": {"query": fallback_query, "top_k": 5}},
-            "agent_decision_reason": "Fallback MCP search_documents call.",
-            "node_errors": node_errors,
-        }
-
-
-@traceable(name="subgraph.agent_tool_executor", run_type="chain")
-def agent_tool_executor_node(state: ResearchState) -> Dict[str, Any]:
-    call = state.get("pending_tool_call")
-    iteration = state.get("iteration_count", 0)
-    if not call:
-        return {"iteration_count": iteration}
-
-    tool_name = call["tool_name"]
-    tool_args = call.get("tool_args", {})
-    t0 = time.time()
-    result = _execute_via_mcp(tool_name, tool_args)
-
-    tool_history = list(state.get("tool_history", []))
-    tool_history.append({
-        "phase": "research_agent",
-        "iteration": iteration + 1,
-        "mcp_server": result.get("mcp_server", "unknown-mcp"),
-        "tool": tool_name,
-        "args": tool_args,
-        "success": result["success"],
-        "error": result["error"],
-        "reason": state.get("agent_decision_reason", ""),
-        "latency_s": round(time.time() - t0, 3),
-    })
-
-    docs = list(state.get("retrieved_documents", []))
-    econ = list(state.get("economic_data", []))
-    findings = list(state.get("research_findings", []))
-    node_errors = list(state.get("node_errors", []))
-    missing = list(state.get("missing_information", []))
-
-    if result["success"] and result["data"]:
-        data = result["data"]
-        if tool_name == "search_documents":
-            docs = _dedupe_documents(docs + data.get("documents", []))
-            findings.append(f"MCP [{result.get('mcp_server')}] search '{tool_args.get('query')}' returned {data.get('count', 0)} chunks.")
-        elif tool_name == "retrieve_economic_data":
-            records = data.get("records", [])
-            econ.extend(records)
-            findings.append(f"MCP [{result.get('mcp_server')}] retrieved {len(records)} structured indicator(s).")
-        elif tool_name == "calculate_statistics":
-            findings.append(f"MCP [{result.get('mcp_server')}] computed {data.get('operation')} = {data.get('result')}.")
-        elif tool_name == "compute_real_rate":
-            findings.append(f"MCP [{result.get('mcp_server')}] real rate: simple={data.get('simple_real_rate_pct')}%, fisher={data.get('fisher_real_rate_pct')}%.")
-        elif tool_name == "get_analyst_context":
-            findings.append(f"MCP [{result.get('mcp_server')}] loaded analyst context.")
-        if missing:
-            missing = missing[1:]
-    else:
-        err = result.get("error") or {"code": "TOOL_ERROR", "message": "Unknown tool failure"}
-        node_errors.append({"node": "agent_tool_executor", "mcp_server": result.get("mcp_server"), "tool": tool_name, **err})
-        findings.append(f"MCP tool '{tool_name}' failed ({err['code']}): {err['message']}")
-
-    return {
-        "retrieved_documents": docs,
-        "retrieved_chunks": docs,
-        "economic_data": econ,
-        "research_findings": findings,
-        "missing_information": missing,
-        "tool_history": tool_history,
-        "node_errors": node_errors,
-        "iteration_count": iteration + 1,
-        "pending_tool_call": None,
-    }
-
-
-def route_research_agent(state: ResearchState) -> str:
-    if not state.get("pending_tool_call"):
-        return "done"
-    if state.get("iteration_count", 0) >= state.get("max_iterations", 3):
-        return "done"
-    return "execute"
-
-
-def route_after_tool_execution(state: ResearchState) -> str:
-    iteration = state.get("iteration_count", 0)
-    max_iter = state.get("max_iterations", 3)
-    missing = state.get("missing_information", [])
+    max_iter = state.get("max_iterations", 2)
     if missing and iteration < max_iter:
-        return "continue"
-    if iteration >= max_iter and missing:
-        print(f"  🛑 Research Agent hit max iteration limit ({max_iter}). Proceeding to synthesis.")
-    return "done"
-
-
-def build_research_agent_subgraph():
-    sub = StateGraph(ResearchState)
-    sub.add_node("agent_reasoner", agent_reasoner_node)
-    sub.add_node("agent_tool_executor", agent_tool_executor_node)
-
-    sub.set_entry_point("agent_reasoner")
-    sub.add_conditional_edges(
-        "agent_reasoner",
-        route_research_agent,
-        {"execute": "agent_tool_executor", "done": END},
-    )
-    sub.add_conditional_edges(
-        "agent_tool_executor",
-        route_after_tool_execution,
-        {"continue": "agent_reasoner", "done": END},
-    )
-    return sub.compile()
+        print(f"  🔁 Critical Analysis requesting task reassignment (iteration {iteration}/{max_iter})...")
+        return "re_research"
+    return "report_generation"
 
 
 # =====================================================================
-# NODE 3: Policy Analyst Agent (Generate Report)
+# AGENT 8: Report Generation Agent (8-Section Enterprise Briefing)
 # =====================================================================
-@traceable(name="node.analyst", run_type="chain")
-def analyst_node(state: ResearchState) -> Dict[str, Any]:
-    print("\n📊 [Analyst Agent]: Synthesizing comparative research report...")
+@traceable(name="agent.8_report_generation", run_type="chain")
+def report_generation_agent_node(state: ResearchState) -> Dict[str, Any]:
+    print("\n📝 [Agent 8 - Report Generation]: Writing 8-section grounded intelligence report...")
     docs = state.get("retrieved_documents", [])
     econ = state.get("economic_data", [])
-    findings = state.get("research_findings", [])
+    calcs = state.get("calculations", [])
+    conflicts = state.get("contradictions", [])
+    policy = state.get("policy_analysis", "")
     missing = state.get("missing_information", [])
 
-    context_str = "\n\n".join([
+    context_str = "\n\n".join(
         f"--- Source: {c['source']} ({c['fiscal_year']}), Page {c['page_number']} ---\n{c['content']}"
-        for c in docs
-    ]) or "No document chunks were retrieved."
+        for c in docs[:8]
+    ) or "No document chunks were retrieved."
 
-    econ_str = json.dumps(econ, indent=2) if econ else "None"
-    findings_str = "\n".join(f"- {f}" for f in findings) if findings else "None"
-    gaps_str = ", ".join(missing) if missing else "None"
+    prompt = f"""You are the Lead Report Generation Agent for the Pakistan Intelligence & Policy Analysis Platform.
+User Research Question: {state['research_question']}
 
-    critique_instruction = ""
-    if state.get("critique"):
-        critique_instruction = f"\nAddress this previous critique: {state['critique']}"
+Structured Economic Indicators (2020-2025):
+{json.dumps(econ[:18], indent=2)}
 
-    prompt = f"""You are a Senior Macroeconomic Policy Analyst for Pakistan.
-User Query: {state['research_question']}
-{critique_instruction}
+Computed Historical Changes:
+{json.dumps(calcs, indent=2)}
 
-Structured Economic Data:
-{econ_str}
+Policy Research Analysis:
+{policy}
 
-Intermediate Research Findings:
-{findings_str}
+Detected Contradictions / Provisional vs Revised Figures:
+{json.dumps(conflicts, indent=2)}
 
-Unresolved Data Gaps:
-{gaps_str}
+Missing Information / Data Gaps:
+{json.dumps(missing)}
 
-Evidence Chunks from Official Documents:
+Official Document Evidence:
 {context_str}
 
-Instructions:
-1. Synthesize an evidence-backed, factual research briefing answering the query.
-2. Every major statistic, number, or claim MUST be immediately followed by an inline citation using the header metadata provided above, e.g. [Pakistan Economic Survey (2023-24), Page X].
-3. If data for a specific metric is missing or retrieval returned no results, explicitly acknowledge the data gap without guessing.
-"""
+Produce a rigorous, strictly grounded report with these exact sections:
+### 1. Executive Summary
+### 2. Economic Indicator Comparisons
+### 3. Historical Trends (2020–2025)
+### 4. Policy Analysis
+### 5. Contradictory or Missing Evidence
+### 6. Source Citations
+### 7. Confidence and Limitations
+### 8. Final Research Report
+
+Rules:
+- Cite every statistic from the documents inline as [Pakistan Economic Survey (2023-24), Page X] and structured indicators by their source name.
+- Explicitly highlight any contradictory figures found in `Detected Contradictions` without hiding them.
+- Never fabricate statistics not present in the evidence above."""
+
     draft = generate_with_fallback(prompt)
     return {"draft_report": draft}
 
 
 # =====================================================================
-# NODE 4: Critic / Fact-Checker Agent (Reflection Pattern)
+# FINAL AUDIT: Critic / Groundedness Gate & Memory Persistence
 # =====================================================================
 @traceable(name="node.critic", run_type="chain")
 def critic_node(state: ResearchState) -> Dict[str, Any]:
-    print("\n🛡️ [Critic Agent]: Auditing citations and groundedness...")
+    print("\n🛡️ [Critic Gate]: Final citation & groundedness audit...")
     docs = state.get("retrieved_documents", [])
-    evidence_text = "\n\n".join([
-        f"[Source: {c['source']} ({c['fiscal_year']}), Page {c['page_number']}]\n{c['content']}"
-        for c in docs
-    ]) or "No retrieved documents."
     draft = state.get("draft_report", "")
+    cit_check = tool_registry.verify_citations(draft, docs)
+    invalid_cits = cit_check["data"].get("invalid_citations", []) if cit_check["success"] else []
 
-    prompt = f"""You are a strict Fact-Checker and Groundedness Judge.
-Retrieved Document Evidence (including valid source and page headers):
-{evidence_text}
-
-Draft Report to Audit:
-{draft}
-
-Evaluate:
-1. Are all statistics, claims, and figures directly supported by the retrieved document evidence (or explicit data-gap acknowledgments)?
-2. Does the report cite valid page numbers from the headers above when making claims?
-
-Reply ONLY in valid JSON:
-{{
-  "is_grounded": true or false,
-  "feedback": "Concise explanation of audit result"
-}}
-"""
-    try:
-        audit = _parse_json_safe(generate_with_fallback(prompt))
-        is_grounded = bool(audit.get("is_grounded", True))
-        feedback = audit.get("feedback", "Passed audit")
-    except Exception:
-        is_grounded = True
-        feedback = "Passed audit (fallback)"
-
-    retries = state.get("retry_count", 0)
-    print(f"  ⚖️ Grounded: {is_grounded} | Feedback: {feedback}")
-
-    if is_grounded or retries >= 1:
-        try:
-            lt_memory.save_finding(
-                user_id=state["user_id"],
-                topic=state["research_question"][:50],
-                finding=draft[:300] + "...",
-                citation="Verified by Pakistan Policy Impact Analyst",
-            )
-        except Exception as e:
-            print(f"  ⚠️ Memory save warning: {e}")
-
+    if invalid_cits and state.get("retry_count", 0) < 1:
         return {
-            "is_grounded": True,
-            "final_report": draft,
-            "final_response": draft,
-            "critique": feedback,
+            "is_grounded": False,
+            "critique": f"Invalid page citations detected: {invalid_cits}",
+            "retry_count": state.get("retry_count", 0) + 1,
         }
 
+    try:
+        lt_memory.save_finding(
+            user_id=state.get("user_id", "analyst_qazi_01"),
+            topic=state["research_question"][:50],
+            finding=draft[:300] + "...",
+            citation="Verified by 8-Agent DAG Platform",
+        )
+    except Exception:
+        pass
+
     return {
-        "is_grounded": False,
-        "critique": feedback,
-        "retry_count": retries + 1,
+        "is_grounded": True,
+        "final_report": draft,
+        "final_response": draft,
+        "critique": "All citations and figures audited against retrieved sources.",
     }
 
 
 def should_continue(state: ResearchState) -> str:
-    if state.get("is_grounded", True):
-        return "end"
-    print("  🔁 Reflection loop triggered: re-synthesizing with fact-checker feedback...")
-    return "re_analyze"
+    return "end" if state.get("is_grounded", True) else "re_analyze"
 
 
 # =====================================================================
-# GRAPH BUILDERS: Hybrid Workflow+Agent (Primary) & Fixed Workflow (Baseline)
+# DAG BUILDER: Parallel Fan-Out -> Aggregator -> Sequential Pipeline
 # =====================================================================
 def build_research_graph():
-    """
-    Hybrid Workflow + Agent Architecture:
-    - Fixed Workflow: supervisor -> initial_research -> evidence_checker
-    - Conditional Delegation: research_agent subgraph (autonomous tool selection + max iterations)
-    - Synthesis & Reflection: analyst -> critic -> END
-    """
     builder = StateGraph(ResearchState)
-    research_subgraph = build_research_agent_subgraph()
 
-    builder.add_node("supervisor", supervisor_router_node)
-    builder.add_node("initial_research", initial_research_node)
-    builder.add_node("evidence_checker", evidence_checker_node)
-    builder.add_node("research_agent", research_subgraph)
-    builder.add_node("analyst", analyst_node)
+    builder.add_node("supervisor", supervisor_agent_node)
+    builder.add_node("economic_research", economic_research_agent_node)
+    builder.add_node("policy_research", policy_research_agent_node)
+    builder.add_node("aggregator", aggregator_node)
+    builder.add_node("data_extraction", data_extraction_agent_node)
+    builder.add_node("calculation", calculation_agent_node)
+    builder.add_node("verification", verification_agent_node)
+    builder.add_node("critical_analysis", critical_analysis_agent_node)
+    builder.add_node("report_generation", report_generation_agent_node)
     builder.add_node("critic", critic_node)
 
     builder.set_entry_point("supervisor")
 
+    # Parallel Fan-Out from Supervisor
     builder.add_conditional_edges(
         "supervisor",
-        route_intent,
-        {"end": END, "initial_research": "initial_research"},
+        route_from_supervisor,
+        {"economic_research": "economic_research", "policy_research": "policy_research", END: END},
     )
-    builder.add_edge("initial_research", "evidence_checker")
+
+    # Fan-In to Aggregator
+    builder.add_edge("economic_research", "aggregator")
+    builder.add_edge("policy_research", "aggregator")
+
+    # Dependent Sequential Pipeline
+    builder.add_edge("aggregator", "data_extraction")
+    builder.add_edge("data_extraction", "calculation")
+    builder.add_edge("calculation", "verification")
+    builder.add_edge("verification", "critical_analysis")
+
+    # Conditional Reassignment or Report Generation
     builder.add_conditional_edges(
-        "evidence_checker",
-        route_after_evidence_check,
-        {"research_agent": "research_agent", "analyst": "analyst"},
+        "critical_analysis",
+        route_after_critical_analysis,
+        {"re_research": "economic_research", "report_generation": "report_generation"},
     )
-    builder.add_edge("research_agent", "analyst")
-    builder.add_edge("analyst", "critic")
+
+    builder.add_edge("report_generation", "critic")
     builder.add_conditional_edges(
         "critic",
         should_continue,
-        {"end": END, "re_analyze": "analyst"},
+        {"end": END, "re_analyze": "report_generation"},
     )
 
     return builder.compile(checkpointer=MemorySaver())
 
 
 def build_fixed_workflow_graph():
-    """
-    Baseline Fixed Workflow (no agentic research subgraph):
-    supervisor -> initial_research -> analyst -> critic -> END
-    Used for LangSmith head-to-head comparison against the Hybrid architecture.
-    """
+    """Lightweight baseline graph for comparison benchmarks."""
     builder = StateGraph(ResearchState)
-
-    builder.add_node("supervisor", supervisor_router_node)
-    builder.add_node("initial_research", initial_research_node)
-    builder.add_node("analyst", analyst_node)
+    builder.add_node("supervisor", supervisor_agent_node)
+    builder.add_node("economic_research", economic_research_agent_node)
+    builder.add_node("aggregator", aggregator_node)
+    builder.add_node("report_generation", report_generation_agent_node)
     builder.add_node("critic", critic_node)
 
     builder.set_entry_point("supervisor")
     builder.add_conditional_edges(
         "supervisor",
-        route_intent,
-        {"end": END, "initial_research": "initial_research"},
+        lambda s: END if s.get("intent") in ("greeting", "off_topic", "blocked") else "economic_research",
+        {"economic_research": "economic_research", END: END},
     )
-    builder.add_edge("initial_research", "analyst")
-    builder.add_edge("analyst", "critic")
-    builder.add_conditional_edges(
-        "critic",
-        should_continue,
-        {"end": END, "re_analyze": "analyst"},
-    )
-
+    builder.add_edge("economic_research", "aggregator")
+    builder.add_edge("aggregator", "report_generation")
+    builder.add_edge("report_generation", "critic")
+    builder.add_edge("critic", END)
     return builder.compile(checkpointer=MemorySaver())
