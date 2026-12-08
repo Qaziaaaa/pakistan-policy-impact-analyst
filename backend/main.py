@@ -14,6 +14,11 @@ from backend.src.mcp_client import mcp_host
 from backend.src.memory import LongTermMemory
 from backend.src.evaluation import LLMJudge
 from backend.src.observability import ObservabilityTracker
+from backend.src.security import (
+    create_access_token,
+    verify_access_token,
+    authorize_user_action,
+)
 
 load_dotenv("backend/.env")
 
@@ -53,6 +58,51 @@ async def get_mcp_status():
     loop = asyncio.get_event_loop()
     return await loop.run_in_executor(None, mcp_host.get_status)
 
+
+class TokenRequest(BaseModel):
+    user_id: str = "analyst_qazi_01"
+    role: str = "analyst"
+
+
+class ReviewRequest(BaseModel):
+    user_id: str = "analyst_qazi_01"
+    role: str = "analyst"
+    topic: str
+    status: str = "approved"
+    reviewer_notes: str = ""
+
+
+class CompactRequest(BaseModel):
+    messages: list[dict]
+    max_messages: int = 6
+
+
+@app.post("/api/auth/token")
+async def issue_token(req: TokenRequest):
+    token = create_access_token(user_id=req.user_id, role=req.role)
+    return {"access_token": token, "token_type": "bearer", "user_id": req.user_id, "role": req.role}
+
+
+@app.post("/api/reviews")
+async def create_human_review(req: ReviewRequest):
+    allowed, err = authorize_user_action(req.role, "submit_review")
+    if not allowed:
+        return {"success": False, "error": err}
+    saved = memory.submit_human_review(
+        user_id=req.user_id, topic=req.topic, status=req.status, reviewer_notes=req.reviewer_notes
+    )
+    return {"success": True, "review": saved}
+
+
+@app.get("/api/reviews/{user_id}")
+async def get_human_reviews(user_id: str):
+    return {"user_id": user_id, "reviews": memory.list_human_reviews(user_id)}
+
+
+@app.post("/api/compact")
+async def compact_history(req: CompactRequest):
+    return memory.compact_conversation_history(req.messages, max_messages=req.max_messages)
+
 @app.post("/api/research/stream")
 async def stream_research(request: ResearchRequest):
     async def event_generator() -> AsyncGenerator[str, None]:
@@ -87,12 +137,16 @@ async def stream_research(request: ResearchRequest):
         threading.Thread(target=run_graph_stream, daemon=True).start()
 
         node_transitions = {
-            "supervisor": ("planner", "📚 Fixed Workflow: Retrieving economic indicators & official reports..."),
-            "initial_research": ("planner", "🔎 Evidence Checker: Auditing sufficiency of initial data..."),
-            "evidence_checker": ("researcher", "🤖 Research Agent: Evaluating gaps & selecting tools..."),
-            "research_agent": ("analyst", "✍️ Analyst Agent: Synthesizing economic analysis with official citations..."),
-            "analyst": ("critic", "🛡️ Critic Agent: Auditing citations against official survey chunks..."),
-            "critic": ("critic", "✅ Reflection complete. Formatting briefing...")
+            "supervisor": ("planner", "🧭 Supervisor Agent: Dispatching parallel Economic & Policy Research..."),
+            "economic_research": ("researcher", "📈 Economic Research Agent: Fetching 2020–2025 indicators & reports..."),
+            "policy_research": ("researcher", "🏛️ Policy Research Agent: Analyzing monetary & fiscal policy impacts..."),
+            "aggregator": ("researcher", "🔗 Aggregator: Merging parallel research branches..."),
+            "data_extraction": ("analyst", "🧾 Data Extraction Agent: Validating structured economic figures..."),
+            "calculation": ("analyst", "🧮 Calculation Agent: Computing deltas & historical trends..."),
+            "verification": ("critic", "🔍 Verification Agent: Auditing citations & detecting contradictions..."),
+            "critical_analysis": ("analyst", "⚖️ Critical Analysis Agent: Reviewing completeness & evidence gaps..."),
+            "report_generation": ("critic", "📝 Report Generation Agent: Synthesizing 8-section policy briefing..."),
+            "critic": ("critic", "✅ Groundedness audit complete. Formatting briefing...")
         }
 
         final_state = {}
@@ -104,10 +158,12 @@ async def stream_research(request: ResearchRequest):
                 raise RuntimeError(step_dict["__error__"])
 
             for node_name, state_update in step_dict.items():
+                if not isinstance(state_update, dict):
+                    continue
                 final_state.update(state_update)
 
-                # Stream evidence chunks immediately whenever initial_research or research_agent completes
-                if node_name in ("initial_research", "research_agent") and "retrieved_chunks" in state_update:
+                # Stream evidence chunks immediately whenever aggregator completes
+                if node_name == "aggregator" and "retrieved_chunks" in state_update:
                     chunks = state_update["retrieved_chunks"]
                     yield json.dumps({
                         "type": "evidence",
@@ -122,10 +178,7 @@ async def stream_research(request: ResearchRequest):
                         ]
                     })
 
-                if node_name == "evidence_checker" and not state_update.get("missing_information"):
-                    next_node, msg = ("analyst", "✍️ Analyst Agent: Evidence sufficient — synthesizing briefing...")
-                else:
-                    next_node, msg = node_transitions.get(node_name, (node_name, f"{node_name} completed."))
+                next_node, msg = node_transitions.get(node_name, (node_name, f"{node_name} completed."))
 
                 yield json.dumps({
                     "type": "status",
@@ -133,7 +186,7 @@ async def stream_research(request: ResearchRequest):
                     "message": msg
                 })
 
-        is_non_research = final_state.get("intent") in ("greeting", "off_topic")
+        is_non_research = final_state.get("intent") in ("greeting", "off_topic", "blocked")
         retrieved_chunks = final_state.get("retrieved_chunks", [])
         final_report = final_state.get("final_response", "")
 
