@@ -112,14 +112,57 @@
 
     <div class="flex items-center gap-2.5">
       <button
+        onclick="startNewChat()"
+        class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/30 text-emerald-300 text-xs font-medium transition-colors cursor-pointer"
+      >
+        <i class="fa-solid fa-plus text-[11px]"></i>
+        <span>New Chat</span>
+      </button>
+      <button
+        onclick="toggleHistoryDrawer()"
+        class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700/80 text-slate-200 text-xs font-medium transition-colors cursor-pointer"
+      >
+        <i class="fa-solid fa-clock-rotate-left text-sky-400"></i>
+        <span>History</span>
+      </button>
+      <button
         onclick="toggleSystemModal()"
         class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700/80 text-slate-200 text-xs font-medium transition-colors cursor-pointer"
       >
         <i class="fa-solid fa-circle-info text-emerald-400"></i>
-        <span>System & Sources</span>
+        <span>System &amp; Sources</span>
       </button>
     </div>
   </header>
+
+  <!-- Slide-Over Chat History Drawer (PostgreSQL Persistent Sessions) -->
+  <div id="historyDrawer" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden" onclick="toggleHistoryDrawer()">
+    <aside class="w-80 max-w-[85vw] h-full bg-[#0e1422] border-r border-slate-800 p-5 flex flex-col gap-4 shadow-2xl" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-clock-rotate-left text-sky-400 text-sm"></i>
+          <h3 class="text-sm font-bold text-white">Past Conversations</h3>
+        </div>
+        <button onclick="toggleHistoryDrawer()" class="text-slate-400 hover:text-white p-1 cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <button
+        onclick="startNewChat(); toggleHistoryDrawer();"
+        class="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+      >
+        <i class="fa-solid fa-plus"></i>
+        <span>Start New Research Chat</span>
+      </button>
+      <div id="sessionList" class="flex-1 overflow-y-auto space-y-2 pr-1">
+        <p class="text-xs text-slate-500 text-center py-6">Loading saved conversations...</p>
+      </div>
+      <div class="text-[11px] text-slate-500 border-t border-slate-800 pt-3 flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        <span>Saved in Neon PostgreSQL</span>
+      </div>
+    </aside>
+  </div>
 
   <!-- Main Workspace -->
   <main class="max-w-6xl w-full mx-auto px-5 sm:px-6 py-8 grid grid-cols-12 gap-7 items-start flex-grow">
@@ -573,8 +616,93 @@
 
   <script>
     const USER_ID = "analyst_qazi_01";
+    let currentSessionId = null;
     let chartInstance = null;
     let currentEvidenceChunks = [];
+
+    function toggleHistoryDrawer() {
+      const drawer = document.getElementById("historyDrawer");
+      drawer.classList.toggle("hidden");
+      if (!drawer.classList.contains("hidden")) {
+        loadSessions();
+      }
+    }
+
+    async function loadSessions() {
+      const list = document.getElementById("sessionList");
+      try {
+        const res = await fetch(`/api/sessions/${USER_ID}`);
+        const data = await res.json();
+        const sessions = data.sessions || [];
+        if (!sessions.length) {
+          list.innerHTML = `<p class="text-xs text-slate-500 text-center py-6">No saved conversations yet. Ask a question to start one!</p>`;
+          return;
+        }
+        list.innerHTML = sessions.map(s => `
+          <div class="group flex items-center justify-between gap-2 p-2.5 rounded-xl border ${s.session_id === currentSessionId ? 'bg-emerald-950/40 border-emerald-500/40' : 'bg-slate-900/60 border-slate-800 hover:border-slate-700'} cursor-pointer transition-colors" onclick="loadSession('${s.session_id}', '${(s.title || '').replace(/'/g, "\\'")}')">
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-medium text-slate-200 truncate">${s.title || 'Research Session'}</div>
+              <div class="text-[10px] text-slate-500 mt-0.5">${s.updated_at ? new Date(s.updated_at).toLocaleString() : ''}</div>
+            </div>
+            <button onclick="deleteSession('${s.session_id}', event)" class="text-slate-500 hover:text-rose-400 p-1 opacity-70 group-hover:opacity-100" title="Delete conversation">
+              <i class="fa-solid fa-trash text-[11px]"></i>
+            </button>
+          </div>
+        `).join("");
+      } catch (e) {
+        list.innerHTML = `<p class="text-xs text-rose-400 text-center py-4">Could not load history.</p>`;
+      }
+    }
+
+    async function loadSession(sessionId, title) {
+      currentSessionId = sessionId;
+      toggleHistoryDrawer();
+      const welcome = document.getElementById("welcomePlaceholder");
+      const statusCard = document.getElementById("statusCard");
+      const reportHeader = document.getElementById("reportHeader");
+      const reportContainer = document.getElementById("reportContainer");
+      const heading = document.getElementById("activeQuestionHeading");
+      const markdown = document.getElementById("reportMarkdown");
+
+      if (welcome) welcome.classList.add("hidden");
+      statusCard.classList.add("hidden");
+      reportHeader.classList.remove("hidden");
+      reportContainer.classList.remove("hidden", "opacity-60");
+      heading.innerText = title || "Saved Conversation";
+
+      try {
+        const res = await fetch(`/api/sessions/${sessionId}/messages`);
+        const data = await res.json();
+        const msgs = data.messages || [];
+        const html = msgs.map(m => {
+          if (m.role === "user") {
+            return `<div class="p-3.5 rounded-xl bg-[#0d1322] border border-slate-800 text-sm text-emerald-300 font-medium mb-3"><i class="fa-solid fa-user mr-2 text-xs"></i>${m.content}</div>`;
+          }
+          return `<div class="mb-6 pb-4 border-b border-slate-800/70">${formatReportWithCitations(m.content)}</div>`;
+        }).join("");
+        markdown.innerHTML = html || `<p class="text-slate-400 text-sm">No messages recorded in this session yet.</p>`;
+      } catch (e) {
+        markdown.innerHTML = `<p class="text-rose-400 text-sm">Failed to load messages.</p>`;
+      }
+    }
+
+    async function deleteSession(sessionId, event) {
+      event.stopPropagation();
+      await fetch(`/api/sessions/${sessionId}`, { method: "DELETE" });
+      if (currentSessionId === sessionId) startNewChat();
+      loadSessions();
+    }
+
+    function startNewChat() {
+      currentSessionId = null;
+      document.getElementById("queryInput").value = "";
+      document.getElementById("welcomePlaceholder")?.classList.remove("hidden");
+      document.getElementById("statusCard").classList.add("hidden");
+      document.getElementById("reportHeader").classList.add("hidden");
+      document.getElementById("reportContainer").classList.add("hidden");
+      document.getElementById("chartSection").classList.add("hidden");
+      document.getElementById("timelineStrip").classList.add("hidden");
+    }
 
     function askSuggested(text) {
       document.getElementById("queryInput").value = text;
@@ -856,7 +984,7 @@
         const response = await fetch("/api/research/stream", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ user_id: USER_ID, query: query })
+          body: JSON.stringify({ user_id: USER_ID, query: query, session_id: currentSessionId })
         });
 
         const reader = response.body.getReader();
@@ -887,6 +1015,7 @@
                 </div>
               `).join("");
             } else if (data.type === "final") {
+              if (data.session_id) currentSessionId = data.session_id;
               if (data.is_greeting) {
                 targetFocusIdx = 0;
                 renderStepIndicator(0);
