@@ -1,0 +1,28 @@
+{
+  "mcpServers": {
+    "economic-knowledge-mcp": {
+      "command": "/home/qazi-farhan-ahmad/Desktop/New Folder/backend/venv/bin/python",
+      "args": ["-m", "backend.mcp_servers.economic_knowledge_server"],
+      "cwd": "/home/qazi-farhan-ahmad/Desktop/New Folder",
+      "env": {
+        "PYTHONPATH": "/home/qazi-farhan-ahmad/Desktop/New Folder"
+      }
+    },
+    "quant-analytics-mcp": {
+      "command": "/home/qazi-farhan-ahmad/Desktop/New Folder/backend/venv/bin/python",
+      "args": ["-m", "backend.mcp_servers.quant_analytics_server"],
+      "cwd": "/home/qazi-farhan-ahmad/Desktop/New Folder",
+      "env": {
+        "PYTHONPATH": "/home/qazi-farhan-ahmad/Desktop/New Folder"
+      }
+    },
+    "memory-audit-mcp": {
+      "command": "/home/qazi-farhan-ahmad/Desktop/New Folder/backend/venv/bin/python",
+      "args": ["-m", "backend.mcp_servers.memory_audit_server"],
+      "cwd": "/home/qazi-farhan-ahmad/Desktop/New Folder",
+      "env": {
+        "PYTHONPATH": "/home/qazi-farhan-ahmad/Desktop/New Folder"
+      }
+    }
+  }
+}
