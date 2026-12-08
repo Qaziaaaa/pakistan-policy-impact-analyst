@@ -37,8 +37,11 @@ MCP_SERVER_CONNECTIONS: Dict[str, Dict[str, Any]] = {
 TOOL_TO_SERVER_MAP: Dict[str, str] = {
     "search_documents": "economic-knowledge-mcp",
     "retrieve_economic_data": "economic-knowledge-mcp",
+    "retrieve_pdf_document": "economic-knowledge-mcp",
+    "extract_tables_from_document": "economic-knowledge-mcp",
     "calculate_statistics": "quant-analytics-mcp",
     "compute_real_rate": "quant-analytics-mcp",
+    "compare_historical_datasets": "quant-analytics-mcp",
     "get_analyst_context": "memory-audit-mcp",
     "save_verified_finding": "memory-audit-mcp",
 }

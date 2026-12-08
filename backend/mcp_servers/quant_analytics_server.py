@@ -46,6 +46,13 @@ def compute_real_rate(nominal_rate: float, cpi_inflation: float) -> str:
     })
 
 
+@mcp.tool()
+def compare_historical_datasets(indicator: str, year_a: int, year_b: int) -> str:
+    """Compare an economic indicator between two historical years (2020-2025)."""
+    res = _registry.compare_historical_datasets(indicator=indicator, year_a=year_a, year_b=year_b)
+    return json.dumps(res, ensure_ascii=False)
+
+
 if __name__ == "__main__":
     transport = "streamable-http" if "--http" in sys.argv else "stdio"
     mcp.run(transport=transport)
