@@ -148,6 +148,27 @@ async def inspect_checkpoint(thread_id: str):
         "next_nodes": list(state.next) if state.next else [],
     }
 
+class MemoryCreateRequest(BaseModel):
+    user_id: str = "analyst_qazi_01"
+    content: str
+    memory_type: str = "preference"
+
+
+@app.get("/api/memories/{user_id}")
+async def list_memories(user_id: str):
+    return {"user_id": user_id, "memories": memory.list_semantic_memories(user_id)}
+
+
+@app.post("/api/memories")
+async def add_memory(req: MemoryCreateRequest):
+    return memory.save_semantic_memory(user_id=req.user_id, content=req.content, memory_type=req.memory_type)
+
+
+@app.delete("/api/memories/{memory_id}")
+async def remove_memory(memory_id: int):
+    return {"memory_id": memory_id, "deleted": memory.delete_semantic_memory(memory_id)}
+
+
 @app.post("/api/research/stream")
 async def stream_research(request: ResearchRequest):
     async def event_generator() -> AsyncGenerator[str, None]:
@@ -162,18 +183,24 @@ async def stream_research(request: ResearchRequest):
         # Persist user message in PostgreSQL chat history
         memory.add_chat_message(session_id=session_id, role="user", content=request.query, user_id=request.user_id)
 
-        # Load and compact prior session messages for multi-turn context
+        # Load and compact prior session messages + retrieve cross-session semantic memories
         prior_msgs = memory.get_chat_messages(session_id=session_id)
         compacted = memory.compact_conversation_history(prior_msgs[:-1], max_messages=4)
         session_context = compacted.get("summary") or "\n".join(
             f"[{m['role']}]: {m['content'][:160]}" for m in compacted.get("recent_messages", [])
+        )
+        cross_memories = memory.retrieve_relevant_memories(request.user_id, request.query, top_k=4)
+        mem_lines = "\n".join(f"- ({m['memory_type']}): {m['content']}" for m in cross_memories)
+        combined_context = (
+            f"Cross-Session User Memories:\n{mem_lines}\n\nCurrent Session Context:\n{session_context}".strip()
+            if mem_lines else session_context
         )
 
         test_input = {
             "user_id": request.user_id,
             "query": request.query,
             "research_question": request.query,
-            "user_context": session_context,
+            "user_context": combined_context,
             "retry_count": 0
         }
         config = {"configurable": {"thread_id": f"{session_id}_{uuid.uuid4().hex[:6]}"}}
@@ -258,9 +285,14 @@ async def stream_research(request: ResearchRequest):
         tracker.end_step("supervisor", input_text=request.query, output_text=final_report)
         metrics = tracker.get_metrics()
 
-        # Persist assistant response in PostgreSQL chat history
+        # Persist assistant response & auto-extract cross-session memories
         if final_report:
             memory.add_chat_message(session_id=session_id, role="assistant", content=final_report, user_id=request.user_id)
+            if not is_non_research:
+                loop.run_in_executor(
+                    None,
+                    lambda: memory.extract_and_store_memories(request.user_id, request.query, final_report),
+                )
 
         # If it was a greeting or off-topic query, skip RAG evaluation and evidence rendering
         if is_non_research:

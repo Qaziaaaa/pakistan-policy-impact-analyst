@@ -624,6 +624,9 @@ def report_generation_agent_node(state: ResearchState) -> Dict[str, Any]:
     prompt = f"""You are the Lead Report Generation Agent for the Pakistan Economy & Policy Analysis Platform.
 User Research Question: {state['research_question']}
 
+User Memory & Preferences (from across sessions — honor formatting/role preferences):
+{state.get('user_context', 'None')}
+
 Structured Economic Indicators (2020-2025):
 {json.dumps(econ[:18], indent=2)}
 
